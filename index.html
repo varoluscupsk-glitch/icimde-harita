@@ -1,0 +1,3943 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>İçimdeki Harita — Şema Keşif Oyunu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lora:wght@400;500&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lora:wght@400;500&display=swap" rel="stylesheet"></noscript>
+<style>
+  :root {
+    --bg: #0f0e17;
+    --surface: #1a1828;
+    --card: #211f33;
+    --accent: #e8c97e;
+    --accent2: #a78bca;
+    --accent3: #7eb8c9;
+    --text: #ede8f5;
+    --muted: #8a849e;
+    --danger: #c97e7e;
+    --safe: #7ec9a0;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Lora', serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    overflow-x: hidden;
+  }
+
+  html {
+    height: -webkit-fill-available;
+  }
+
+  /* Animated starfield background */
+  .bg-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background: radial-gradient(ellipse at 20% 50%, #1a0f2e 0%, #0f0e17 60%),
+                radial-gradient(ellipse at 80% 20%, #0e1a2e 0%, transparent 50%);
+  }
+
+  .stars {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background-image:
+      radial-gradient(1px 1px at 10% 15%, rgba(232,201,126,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 25% 40%, rgba(167,139,202,0.4) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 45% 10%, rgba(126,184,201,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 60% 75%, rgba(232,201,126,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 75% 30%, rgba(167,139,202,0.5) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 85% 60%, rgba(126,184,201,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 20%, rgba(232,201,126,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 35% 80%, rgba(167,139,202,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 55% 55%, rgba(232,201,126,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 15% 65%, rgba(126,184,201,0.5) 0%, transparent 100%);
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+  }
+
+  /* SCREENS */
+  .screen {
+    display: none;
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    padding: 2rem;
+    animation: fadeIn 0.6s ease;
+  }
+  .screen.active { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 2rem; padding-bottom: 3rem; }
+  .screen.active.centered { justify-content: center; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* WELCOME SCREEN */
+  .welcome-inner {
+    max-width: 600px;
+    text-align: center;
+  }
+
+  .logo-symbol {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 2rem;
+    position: relative;
+  }
+
+  .logo-symbol svg {
+    width: 100%;
+    height: 100%;
+    animation: slowRotate 20s linear infinite;
+  }
+
+  @keyframes slowRotate {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 3rem;
+    line-height: 1.1;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+    letter-spacing: -0.02em;
+  }
+
+  .subtitle {
+    font-style: italic;
+    color: var(--accent2);
+    font-size: 1.1rem;
+    margin-bottom: 2rem;
+  }
+
+  .welcome-text {
+    color: var(--muted);
+    line-height: 1.8;
+    margin-bottom: 2.5rem;
+    font-size: 0.95rem;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #c9a84c);
+    color: #0f0e17;
+    border: none;
+    padding: 1rem 2.5rem;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    letter-spacing: 0.03em;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(232,201,126,0.3);
+  }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--accent2);
+    border: 1px solid var(--accent2);
+    padding: 0.75rem 2rem;
+    font-family: 'Lora', serif;
+    font-size: 0.9rem;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-top: 1rem;
+  }
+
+  .btn-secondary:hover {
+    background: rgba(167,139,202,0.1);
+    transform: translateY(-1px);
+  }
+
+  /* QUIZ SCREEN */
+  .quiz-inner {
+    max-width: 680px;
+    width: 100%;
+  }
+
+  .progress-bar {
+    width: 100%;
+    height: 4px;
+    background: var(--surface);
+    border-radius: 2px;
+    margin-bottom: 3rem;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+
+  .question-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .question-number {
+    color: var(--muted);
+    font-size: 0.85rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .schema-tag {
+    background: rgba(167,139,202,0.15);
+    border: 1px solid rgba(167,139,202,0.3);
+    color: var(--accent2);
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+  }
+
+  .question-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    line-height: 1.5;
+    margin-bottom: 2.5rem;
+    color: var(--text);
+  }
+
+  .options-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .option-btn {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.06);
+    color: var(--text);
+    padding: 1.1rem 1.5rem;
+    text-align: left;
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: 'Lora', serif;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .option-btn.likert-btn {
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.85rem 1.2rem;
+    transition: all 0.15s ease;
+  }
+
+  .option-btn.likert-btn.selected {
+    border-color: rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.04);
+    transform: translateX(4px);
+  }
+
+  .likert-num {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1.5px solid;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.82rem;
+    font-weight: bold;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+
+  .likert-text {
+    font-size: 0.88rem;
+    line-height: 1.4;
+    text-align: left;
+  }
+
+  /* RESULTS SCREEN */
+  .results-inner {
+    max-width: 720px;
+    width: 100%;
+  }
+
+  .results-header {
+    text-align: center;
+    margin-bottom: 3rem;
+  }
+
+  .results-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+  }
+
+  .schema-cards {
+    display: grid;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .schema-card {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 16px;
+    padding: 1.5rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .schema-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    border-radius: 4px 0 0 4px;
+  }
+
+  .schema-card.high::before { background: var(--danger); }
+  .schema-card.medium::before { background: var(--accent); }
+  .schema-card.low::before { background: var(--safe); }
+
+  .schema-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+    border-color: rgba(255,255,255,0.12);
+  }
+
+  .schema-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+  }
+
+  .schema-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+  }
+
+  .schema-score {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .score-dots {
+    display: flex;
+    gap: 3px;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.15);
+  }
+
+  .dot.filled.high { background: var(--danger); }
+  .dot.filled.medium { background: var(--accent); }
+  .dot.filled.low { background: var(--safe); }
+
+  .schema-desc {
+    color: var(--muted);
+    font-size: 0.85rem;
+    line-height: 1.6;
+  }
+
+  .schema-detail {
+    display: none;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    animation: fadeIn 0.3s ease;
+  }
+
+  .schema-card.expanded .schema-detail {
+    display: block;
+  }
+
+  .detail-section {
+    margin-bottom: 1rem;
+  }
+
+  .detail-label {
+    color: var(--accent2);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.4rem;
+  }
+
+  .detail-text {
+    color: var(--text);
+    font-size: 0.9rem;
+    line-height: 1.7;
+  }
+
+  /* JOURNAL SCREEN */
+  .journal-inner {
+    max-width: 680px;
+    width: 100%;
+  }
+
+  .journal-header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+
+  .journal-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+  }
+
+  /* Schema selector tabs */
+  .schema-tabs {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 2rem;
+  }
+
+  .schema-tab {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: var(--muted);
+    padding: 0.4rem 1rem;
+    border-radius: 20px;
+    cursor: pointer;
+    font-family: 'Lora', serif;
+    font-size: 0.8rem;
+    transition: all 0.2s;
+  }
+
+  .schema-tab.active {
+    background: rgba(167,139,202,0.15);
+    border-color: var(--accent2);
+    color: var(--accent2);
+  }
+
+  /* Step progress */
+  .step-progress {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-bottom: 2rem;
+    justify-content: center;
+  }
+
+  .step-dot {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--card);
+    border: 2px solid rgba(255,255,255,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.3s;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+  }
+
+  .step-dot.active {
+    background: var(--accent2);
+    border-color: var(--accent2);
+    color: #0f0e17;
+    font-weight: bold;
+  }
+
+  .step-dot.done {
+    background: rgba(126,201,160,0.2);
+    border-color: var(--safe);
+    color: var(--safe);
+  }
+
+  .step-line {
+    height: 2px;
+    width: 28px;
+    background: rgba(255,255,255,0.08);
+    flex-shrink: 0;
+  }
+
+  .step-line.done {
+    background: rgba(126,201,160,0.3);
+  }
+
+  /* Step card */
+  .step-card {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 18px;
+    padding: 1.8rem;
+    margin-bottom: 1.5rem;
+    animation: fadeIn 0.4s ease;
+  }
+
+  .step-icon {
+    font-size: 1.6rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .step-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent2);
+    margin-bottom: 0.4rem;
+  }
+
+  .step-question {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.15rem;
+    color: var(--text);
+    line-height: 1.5;
+    margin-bottom: 0.6rem;
+  }
+
+  .step-hint {
+    color: var(--muted);
+    font-size: 0.82rem;
+    line-height: 1.6;
+    font-style: italic;
+    margin-bottom: 1.2rem;
+  }
+
+  input[type=range] {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent2) 0%, var(--danger) 100%);
+    outline: none;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--text);
+    cursor: pointer;
+    box-shadow: 0 0 6px rgba(0,0,0,0.4);
+  }
+
+  textarea {
+    width: 100%;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 1rem;
+    color: var(--text);
+    font-family: 'Lora', serif;
+    font-size: 0.92rem;
+    line-height: 1.8;
+    resize: vertical;
+    min-height: 120px;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+
+  textarea:focus { border-color: var(--accent2); }
+
+  /* Step nav buttons */
+  .step-nav {
+    display: flex;
+    gap: 0.75rem;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 0.5rem;
+  }
+
+  .btn-step {
+    background: var(--accent2);
+    color: #0f0e17;
+    border: none;
+    padding: 0.75rem 1.8rem;
+    font-family: 'Playfair Display', serif;
+    font-size: 0.95rem;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-step:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(167,139,202,0.3); }
+
+  .btn-step-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid rgba(255,255,255,0.1);
+    padding: 0.7rem 1.4rem;
+    font-family: 'Lora', serif;
+    font-size: 0.85rem;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-step-ghost:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+
+  /* Summary screen */
+  .summary-block {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 14px;
+    padding: 1.2rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .summary-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.5rem;
+  }
+
+  .summary-text {
+    color: var(--text);
+    font-size: 0.92rem;
+    line-height: 1.7;
+  }
+
+  .nav-row {
+    display: flex;
+    gap: 1rem;
+    margin-top: 1.5rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  /* Floating particles */
+  .particle {
+    position: fixed;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+    animation: floatParticle linear infinite;
+    opacity: 0;
+  }
+
+  @keyframes floatParticle {
+    0% { transform: translateY(100vh) scale(0); opacity: 0; }
+    10% { opacity: 0.6; }
+    90% { opacity: 0.4; }
+    100% { transform: translateY(-100px) scale(1); opacity: 0; }
+  }
+
+  /* MODE SELECTION CARDS */
+  .mode-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1rem;
+    margin: 1.5rem 0 2rem;
+    width: 100%;
+  }
+
+  .mode-card {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 18px;
+    padding: 1.5rem 1.2rem;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .mode-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.3s;
+    border-radius: 18px;
+  }
+
+  .mode-card.test::before { background: radial-gradient(circle at 50% 0%, rgba(232,201,126,0.12) 0%, transparent 70%); }
+  .mode-card.trigger::before { background: radial-gradient(circle at 50% 0%, rgba(167,139,202,0.12) 0%, transparent 70%); }
+  .mode-card.strategy::before { background: radial-gradient(circle at 50% 0%, rgba(126,184,201,0.12) 0%, transparent 70%); }
+
+  .mode-card:hover { transform: translateY(-3px); border-color: rgba(255,255,255,0.15); }
+  .mode-card:hover::before { opacity: 1; }
+  .mode-card.test:hover { border-color: rgba(232,201,126,0.4); }
+  .mode-card.trigger:hover { border-color: rgba(167,139,202,0.4); }
+  .mode-card.strategy:hover { border-color: rgba(126,184,201,0.4); }
+
+  .mode-icon { font-size: 2.2rem; margin-bottom: 0.75rem; display: block; }
+  .mode-title { font-family: 'Playfair Display', serif; font-size: 1.05rem; margin-bottom: 0.4rem; color: var(--text); }
+  .mode-card.test .mode-title { color: var(--accent); }
+  .mode-card.trigger .mode-title { color: var(--accent2); }
+  .mode-card.strategy .mode-title { color: var(--accent3); }
+  .mode-desc { color: var(--muted); font-size: 0.78rem; line-height: 1.5; }
+  .mode-badge { display: inline-block; font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; padding: 0.2rem 0.6rem; border-radius: 10px; margin-bottom: 0.6rem; }
+  .mode-card.test .mode-badge { background: rgba(232,201,126,0.15); color: var(--accent); }
+  .mode-card.trigger .mode-badge { background: rgba(167,139,202,0.15); color: var(--accent2); }
+  .mode-card.strategy .mode-badge { background: rgba(126,184,201,0.15); color: var(--accent3); }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    h1 { font-size: 2rem; }
+    .question-text { font-size: 1.2rem; }
+    .screen { padding: 1.5rem; }
+    .mode-cards { grid-template-columns: 1fr; }
+  }
+
+  /* ── UTILITY: Ghost nav button ── */
+  .btn-ghost {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: 0.8rem;
+    cursor: pointer;
+    font-family: 'Lora', serif;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0;
+    transition: color 0.2s;
+    text-decoration: none;
+  }
+  .btn-ghost:hover { color: var(--text); }
+
+  /* ── UTILITY: Screen back-row ── */
+  .screen-back { display: flex; justify-content: flex-start; margin-bottom: 0.75rem; }
+
+  /* ── Welcome bottom area ── */
+  .welcome-footer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+  .welcome-notice {
+    width: 100%;
+    padding: 0.9rem 1.1rem;
+    background: rgba(167,139,202,0.06);
+    border-radius: 12px;
+    border: 1px solid rgba(167,139,202,0.12);
+    color: var(--muted);
+    font-size: 0.82rem;
+    line-height: 1.6;
+    text-align: center;
+  }
+  .welcome-actions {
+    display: flex;
+    gap: 0.6rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  /* ── History badge ── */
+  .history-badge {
+    position: absolute;
+    top: -6px; right: -6px;
+    background: var(--accent2);
+    color: #0f0e17;
+    font-size: 0.6rem;
+    font-weight: bold;
+    border-radius: 50%;
+    width: 18px; height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ── Exit modal ── */
+  .exit-overlay {
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(15,14,23,0.85);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .exit-overlay.open { display: flex; }
+  .exit-box {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    padding: 2rem;
+    max-width: 360px;
+    width: 90%;
+    text-align: center;
+    animation: fadeIn 0.25s ease;
+  }
+  .exit-icon { font-size: 1.8rem; margin-bottom: 0.75rem; }
+  .exit-title {
+    font-family: 'Playfair Display', serif;
+    color: var(--accent);
+    font-size: 1.2rem;
+    margin-bottom: 0.5rem;
+  }
+  .exit-desc { color: var(--muted); font-size: 0.88rem; line-height: 1.6; margin-bottom: 1.5rem; }
+  .exit-actions { display: flex; gap: 0.75rem; justify-content: center; }
+  .btn-danger {
+    background: rgba(201,126,126,0.12);
+    border: 1px solid rgba(201,126,126,0.35);
+    color: var(--danger);
+    padding: 0.7rem 1.4rem;
+    border-radius: 50px;
+    cursor: pointer;
+    font-family: 'Lora', serif;
+    font-size: 0.88rem;
+    transition: all 0.2s;
+  }
+  .btn-danger:hover { background: rgba(201,126,126,0.22); }
+
+  /* ── Screen header ── */
+  .screen-header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+  .screen-header-icon { font-size: 2rem; margin-bottom: 0.4rem; }
+  .screen-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    color: var(--accent);
+    margin-bottom: 0.4rem;
+  }
+  .screen-header p { color: var(--muted); font-size: 0.9rem; max-width: 480px; margin: 0 auto; }
+
+  /* ── Results header tweak ── */
+  .results-header h2 { margin-bottom: 0.4rem; }
+  .results-nav { display: flex; justify-content: flex-start; margin-bottom: 1rem; }
+
+  /* ── Restored: keyframes ── */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes bounce { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; } 40% { transform: scale(1); opacity: 1; } }
+
+  /* ── Restored: AI / loading styles ── */
+  .ai-analysis-box {
+    background: linear-gradient(135deg, rgba(167,139,202,0.08), rgba(126,184,201,0.06));
+    border: 1px solid rgba(167,139,202,0.25);
+    border-radius: 16px;
+    padding: 1.2rem 1.5rem;
+    animation: fadeIn 0.5s ease;
+  }
+  .ai-loading { display: flex; align-items: center; gap: 0.75rem; color: var(--muted); font-size: 0.88rem; padding: 0.5rem 0; }
+  .ai-spinner { width: 20px; height: 20px; border: 2px solid rgba(167,139,202,0.2); border-top-color: var(--accent2); border-radius: 50%; animation: spin 0.8s linear infinite; flex-shrink: 0; }
+
+  /* ── KVKK Modal ── */
+  .kvkk-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(15,14,23,0.92);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+  }
+  .kvkk-box {
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 24px 24px 0 0;
+    padding: 2rem 2rem 2.5rem;
+    max-width: 640px;
+    width: 100%;
+    animation: slideUp 0.4s cubic-bezier(.16,1,.3,1);
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(100%); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
+  .kvkk-handle {
+    width: 40px; height: 4px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 2px;
+    margin: 0 auto 1.5rem;
+  }
+  .kvkk-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    color: var(--accent);
+    margin-bottom: 0.4rem;
+  }
+  .kvkk-subtitle {
+    color: var(--muted);
+    font-size: 0.82rem;
+    margin-bottom: 1.5rem;
+  }
+  .kvkk-section {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 1rem 1.1rem;
+    margin-bottom: 0.75rem;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .kvkk-section-title {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent2);
+    margin-bottom: 0.4rem;
+  }
+  .kvkk-section-body {
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+  .kvkk-checkbox-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin: 1.2rem 0 1rem;
+    cursor: pointer;
+  }
+  .kvkk-checkbox {
+    width: 20px; height: 20px;
+    border: 2px solid rgba(167,139,202,0.5);
+    border-radius: 5px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+  .kvkk-checkbox.checked {
+    background: var(--accent2);
+    border-color: var(--accent2);
+  }
+  .kvkk-checkbox.checked::after {
+    content: '✓';
+    color: #0f0e17;
+    font-size: 0.75rem;
+    font-weight: bold;
+  }
+  .kvkk-checkbox-label {
+    font-size: 0.85rem;
+    color: var(--text);
+    line-height: 1.6;
+    cursor: pointer;
+  }
+  .kvkk-btn-accept {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent2), #8b6dba);
+    color: #0f0e17;
+    border: none;
+    padding: 1rem;
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.25s;
+    font-weight: 600;
+  }
+  .kvkk-btn-accept:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(167,139,202,0.35); }
+  .kvkk-btn-accept:disabled { opacity: 0.35; cursor: not-allowed; }
+  .kvkk-btn-decline {
+    width: 100%;
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    padding: 0.6rem;
+    font-family: 'Lora', serif;
+    font-size: 0.82rem;
+    cursor: pointer;
+    margin-top: 0.4rem;
+    transition: color 0.2s;
+  }
+  .kvkk-btn-decline:hover { color: var(--text); }
+
+  /* ── ROZETLER ── */
+  .badges-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    justify-content: center;
+    margin: 1rem 0 0.5rem;
+  }
+  .badge {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.85rem;
+    border-radius: 20px;
+    font-size: 0.78rem;
+    font-family: 'Lora', serif;
+    border: 1px solid;
+    transition: all 0.3s;
+  }
+  .badge.locked {
+    background: rgba(255,255,255,0.03);
+    border-color: rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.2);
+    filter: grayscale(1);
+  }
+  .badge.unlocked {
+    background: rgba(232,201,126,0.1);
+    border-color: rgba(232,201,126,0.35);
+    color: var(--accent);
+    animation: badgePop 0.4s cubic-bezier(.36,1.6,.4,1);
+  }
+  .badge.unlocked.purple {
+    background: rgba(167,139,202,0.12);
+    border-color: rgba(167,139,202,0.4);
+    color: var(--accent2);
+  }
+  .badge.unlocked.teal {
+    background: rgba(126,184,201,0.12);
+    border-color: rgba(126,184,201,0.4);
+    color: var(--accent3);
+  }
+  .badge.unlocked.green {
+    background: rgba(126,201,160,0.12);
+    border-color: rgba(126,201,160,0.4);
+    color: var(--safe);
+  }
+  .badge.unlocked.gold {
+    background: rgba(232,201,126,0.15);
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 12px rgba(232,201,126,0.2);
+  }
+  @keyframes badgePop {
+    0%   { transform: scale(0.6); opacity: 0; }
+    70%  { transform: scale(1.1); }
+    100% { transform: scale(1);   opacity: 1; }
+  }
+  .badge-toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--card);
+    border: 1px solid rgba(232,201,126,0.4);
+    border-radius: 50px;
+    padding: 0.75rem 1.5rem;
+    font-family: 'Lora', serif;
+    font-size: 0.88rem;
+    color: var(--accent);
+    z-index: 300;
+    transition: transform 0.4s cubic-bezier(.16,1,.3,1);
+    white-space: nowrap;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+  }
+  .badge-toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ── ABONELİK / ERİŞİM KODU ── */
+  .access-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(15,14,23,0.95);
+    backdrop-filter: blur(10px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .access-overlay.open { display: flex; }
+  .access-box {
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 24px;
+    padding: 2.5rem 2rem;
+    max-width: 400px;
+    width: 90%;
+    text-align: center;
+    animation: fadeIn 0.3s ease;
+  }
+  .access-icon { font-size: 2.5rem; margin-bottom: 1rem; }
+  .access-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+  }
+  .access-desc { color: var(--muted); font-size: 0.88rem; line-height: 1.7; margin-bottom: 1.5rem; }
+  .access-input {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 12px;
+    padding: 0.9rem 1rem;
+    color: var(--text);
+    font-family: 'Lora', serif;
+    font-size: 1rem;
+    text-align: center;
+    letter-spacing: 0.15em;
+    outline: none;
+    margin-bottom: 0.75rem;
+    transition: border-color 0.2s;
+  }
+  .access-input:focus { border-color: var(--accent2); }
+  .access-input.error { border-color: var(--danger); animation: shake 0.3s ease; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25%      { transform: translateX(-6px); }
+    75%      { transform: translateX(6px); }
+  }
+  .access-error { color: var(--danger); font-size: 0.82rem; margin-bottom: 0.75rem; min-height: 1.2rem; }
+  .access-btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent2), #8b6dba);
+    color: #0f0e17;
+    border: none;
+    padding: 0.95rem;
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    border-radius: 50px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .access-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(167,139,202,0.3); }
+  .access-plans {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .access-plan-title { color: var(--muted); font-size: 0.78rem; margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 0.08em; }
+  .access-plan-btn {
+    display: block;
+    width: 100%;
+    background: rgba(232,201,126,0.08);
+    border: 1px solid rgba(232,201,126,0.25);
+    color: var(--accent);
+    padding: 0.85rem;
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: 'Lora', serif;
+    font-size: 0.9rem;
+    margin-bottom: 0.5rem;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .access-plan-btn:hover { background: rgba(232,201,126,0.14); }
+  .access-plan-price { font-size: 0.75rem; color: var(--muted); margin-top: 0.15rem; }
+
+  /* ── Responsive */
+  @media (max-width: 600px) {
+    .mode-cards { grid-template-columns: 1fr; gap: 0.75rem; }
+    h1 { font-size: 2.2rem; }
+    .question-text { font-size: 1.15rem; }
+    .screen { padding: 1.25rem 1rem; }
+    .quiz-inner, .journal-inner, .results-inner { padding: 0; }
+    .results-inner { max-width: 100%; }
+    .welcome-inner { max-width: 100%; }
+    .kvkk-box { padding: 1.5rem 1.25rem 2rem; border-radius: 20px 20px 0 0; }
+    .btn-primary, .btn-secondary { font-size: 0.95rem; padding: 0.9rem 1.8rem; }
+    .option-btn { font-size: 0.9rem; padding: 1rem 1.2rem; }
+    textarea { font-size: 1rem; } /* iOS zoom fix - font-size >= 16px */
+  }
+
+</style>
+</head>
+<body>
+
+<div class="bg-canvas"></div>
+<div class="stars"></div>
+
+<div class="app">
+
+  <!-- WELCOME -->
+  <div class="screen active centered" id="screen-welcome">
+    <div class="welcome-inner">
+      <div class="logo-symbol">
+        <svg viewBox="0 0 80 80" fill="none">
+          <circle cx="40" cy="40" r="35" stroke="rgba(232,201,126,0.3)" stroke-width="1"/>
+          <circle cx="40" cy="40" r="25" stroke="rgba(167,139,202,0.4)" stroke-width="1"/>
+          <circle cx="40" cy="40" r="15" stroke="rgba(126,184,201,0.5)" stroke-width="1"/>
+          <path d="M40 10 L40 70 M10 40 L70 40" stroke="rgba(232,201,126,0.2)" stroke-width="0.5"/>
+          <path d="M17 17 L63 63 M17 63 L63 17" stroke="rgba(167,139,202,0.15)" stroke-width="0.5"/>
+          <circle cx="40" cy="40" r="4" fill="var(--accent)" opacity="0.8"/>
+        </svg>
+      </div>
+
+      <h1>İçimdeki<br>Harita</h1>
+      <p class="subtitle">Şema Keşif Yolculuğu</p>
+
+      <p class="welcome-text">
+        Hepimiz çocukluktan taşıdığımız, zaman zaman bizi zorlayan kalıplarla yaşarız.
+        Bugün nasıl çalışmak istediğinizi seçin.
+      </p>
+
+      <div class="mode-cards">
+        <div class="mode-card test" onclick="startGame()">
+          <span class="mode-icon">🗺️</span>
+          <div class="mode-badge">Keşif Testi</div>
+          <div class="mode-title">Şemalarını Keşfet</div>
+          <div class="mode-desc">36 soruluk şema taraması ile kendi kalıplarınızı haritalayın.</div>
+        </div>
+        <div class="mode-card trigger" onclick="startQuickTrigger()">
+          <span class="mode-icon">⚡</span>
+          <div class="mode-badge">Günlük Çalışma</div>
+          <div class="mode-title">Tetiklenme ile Çalışma</div>
+          <div class="mode-desc">Sizi zorlayan bir anı yazın, hangi şemayla bağlantılı olduğunu keşfedin.</div>
+        </div>
+        <div class="mode-card strategy" onclick="startDirectStrategy()">
+          <span class="mode-icon">🧭</span>
+          <div class="mode-badge">Değişim Çalışması</div>
+          <div class="mode-title">Değişim Stratejileri</div>
+          <div class="mode-desc">Bilişsel, duygusal veya davranışsal bir teknikle doğrudan çalışmaya başlayın.</div>
+        </div>
+      </div>
+
+      <div class="welcome-footer">
+        <div id="badges-row" class="badges-row"></div>
+        <div class="welcome-notice">
+          <p id="save-notice">🔒 Yanıtlarınız bu cihazda otomatik kaydedilir.</p>
+        </div>
+        <div class="welcome-actions">
+          <button class="btn-secondary" onclick="showScreen('screen-info')">Şemalar Nedir?</button>
+          <button class="btn-secondary" onclick="showHistoryScreen()" style="position:relative;">
+            📂 Geçmiş
+            <span id="history-badge" class="history-badge"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INFO -->
+  <div class="screen centered" id="screen-info">
+    <div class="welcome-inner">
+      <h2 style="font-family:'Playfair Display',serif; color:var(--accent); font-size:2rem; margin-bottom:1.5rem;">Şemalar Nedir?</h2>
+      <div style="color:var(--muted); line-height:1.9; font-size:0.95rem;">
+        <p style="margin-bottom:1rem;">
+          Şemalar, çocuklukta veya ergenlikte oluşan, <em style="color:var(--text);">kendiniz ve dünya hakkındaki</em> derin inanç kalıplarıdır.
+          Başlangıçta sizi korumak için gelişirler — ama yetişkinlikte artık işe yaramaz, hatta zarar vermeye başlarlar.
+        </p>
+        <p style="margin-bottom:1rem;">
+          Jeffrey Young'ın Şema Terapisi, 18 temel uyumsuz şema tanımlar.
+          Bu araç, o şemaların izlerini fark etmenize yardımcı olmak için tasarlandı.
+        </p>
+        <p style="color: var(--accent2); font-style:italic;">
+          "Şemayı görmek, onun tutsağı olmaktan çıkmanın ilk adımıdır."
+        </p>
+      </div>
+      <div class="welcome-footer">
+        <div class="welcome-actions">
+          <button class="btn-primary" onclick="startGame()">Keşfe Başla</button>
+          <button class="btn-secondary" onclick="showScreen('screen-welcome')">← Geri</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUIZ -->
+  <div class="screen" id="screen-quiz">
+    <div class="quiz-inner">
+      <div class="screen-back">
+        <button class="btn-ghost" onclick="confirmExitQuiz()">← Ana Sayfa</button>
+        <span style="margin-left:auto;color:var(--muted);font-size:0.75rem;" id="q-domain-tag"></span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+      <div class="question-header">
+        <span class="question-number" id="q-number">SORU 1 / 36</span>
+        <span class="schema-tag" id="q-schema-tag">Şema</span>
+      </div>
+      <p class="question-text" id="q-text">...</p>
+      <div class="options-grid" id="options-container"></div>
+    </div>
+  </div>
+
+  <!-- EXIT CONFIRM MODAL -->
+  <div id="exit-modal" class="exit-overlay">
+    <div class="exit-box">
+      <div class="exit-icon">🚪</div>
+      <h3 class="exit-modal-title exit-title">Testi bırakmak istiyor musunuz?</h3>
+      <p class="exit-modal-desc exit-desc">İlerlemeniz kaydedilmeyecek. Ana sayfaya dönerseniz teste baştan başlamanız gerekecek.</p>
+      <div class="exit-actions">
+        <button class="btn-danger" onclick="exitQuizConfirmed()">Evet, çık</button>
+        <button class="btn-step" onclick="closeExitModal()">Devam et</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="screen" id="screen-results">
+    <div class="results-inner">
+      <div class="results-header">
+        <div class="results-nav">
+          <button class="btn-ghost" onclick="showScreen('screen-welcome')">← Ana Sayfa</button>
+        </div>
+        <div class="screen-header-icon">🗺️</div>
+        <h2>İçinizdeki Harita</h2>
+        <p style="color:var(--muted);font-size:0.9rem;">Şemalarınızı keşfettiniz. Her karta tıklayarak daha fazla bilgi alın.</p>
+      </div>
+      <div class="schema-cards" id="schema-cards-container"></div>
+      <div class="nav-row">
+        <button class="btn-primary" onclick="startQuickTrigger()">⚡ Tetiklenme ile Çalış</button>
+        <button id="btn-send-results" class="btn-secondary">✉️ Sonuçları Gönder</button>
+        <button class="btn-secondary" onclick="restartGame()">Tekrar Oyna</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JOURNAL -->
+  <div class="screen" id="screen-journal">
+    <div class="journal-inner">
+      <div class="screen-back">
+        <button class="btn-ghost" onclick="confirmExitJournal()">← Ana Sayfa</button>
+      </div>
+      <div class="screen-header journal-header">
+        <div id="journal-header-icon" class="screen-header-icon">📓</div>
+        <h2 id="journal-header-title">Tetiklenme Günlüğü</h2>
+        <p id="journal-header-desc">Sizi zorlayan bir anı adım adım keşfedelim.</p>
+      </div>
+      <div class="schema-tabs" id="journal-schema-tabs"></div>
+      <div class="step-progress" id="step-progress-bar"></div>
+      <div id="journal-step-content"></div>
+      <p id="copy-msg" style="text-align:center;color:var(--safe);margin-top:1rem;font-size:0.85rem;display:none;">✓ Kopyalandı!</p>
+    </div>
+  </div>
+
+  <!-- PAYWALL / ERİŞİM KODU MODALI -->
+  <div id="access-overlay" class="access-overlay">
+    <div class="access-box">
+      <div class="access-icon">✨</div>
+      <div class="access-title">Premium Özellik</div>
+      <p class="access-desc" id="access-desc">
+        Bu özellik premium üyelere açıktır. Erişim kodunuz varsa girin, yoksa abonelik için iletişime geçin.
+      </p>
+
+      <input id="access-input" class="access-input" type="text" placeholder="ERİŞİM KODUNUZ"
+        oninput="this.value=this.value.toUpperCase()"
+        onkeydown="if(event.key==='Enter') checkAccessCode()">
+      <div id="access-error" class="access-error"></div>
+      <button class="access-btn" onclick="checkAccessCode()">Giriş Yap</button>
+
+      <div class="access-plans">
+        <div class="access-plan-title">Henüz kodunuz yok mu?</div>
+        <a href="mailto:varoluscupsk@gmail.com?subject=İçimdeki Harita — Abonelik Talebi" class="access-plan-btn">
+          🌙 Aylık Abonelik
+          <div class="access-plan-price">Erişim kodu almak için iletişime geçin</div>
+        </a>
+      </div>
+
+      <button onclick="document.getElementById('access-overlay').classList.remove('open')"
+        style="background:transparent;border:none;color:var(--muted);font-size:0.82rem;cursor:pointer;margin-top:1rem;font-family:'Lora',serif;">
+        Demo'ya dön
+      </button>
+    </div>
+  </div>
+
+  <!-- ROZET TOAST -->
+  <div id="badge-toast" class="badge-toast"></div>
+
+</div><!-- /.app -->
+  <div id="kvkk-overlay" class="kvkk-overlay" style="display:none;">
+    <div class="kvkk-box">
+      <div class="kvkk-handle"></div>
+      <div class="kvkk-title">Gizlilik & Aydınlatma Metni</div>
+      <p class="kvkk-subtitle">6698 sayılı KVKK kapsamında kişisel verilerinizin işlenmesi hakkında bilgilendirme</p>
+
+      <div class="kvkk-section">
+        <div class="kvkk-section-title">📋 Veri Sorumlusu</div>
+        <div class="kvkk-section-body">
+          Bu uygulama <strong style="color:var(--text);">Klinik Psikolog Mustafa COŞGUN</strong> tarafından sunulmaktadır.
+          İletişim: <span style="color:var(--accent2);">varoluscupsk@gmail.com</span>
+        </div>
+      </div>
+
+      <div class="kvkk-section">
+        <div class="kvkk-section-title">📦 İşlenen Veriler</div>
+        <div class="kvkk-section-body">
+          Uygulama kullanımı sırasında paylaştığınız <strong style="color:var(--text);">psikolojik değerlendirme yanıtları, tetikleyici olay anlatımları, duygu ve düşünce içerikleri</strong> özel nitelikli kişisel veri kapsamında değerlendirilebilir.
+        </div>
+      </div>
+
+      <div class="kvkk-section">
+        <div class="kvkk-section-title">🎯 İşleme Amaçları</div>
+        <div class="kvkk-section-body">
+          Verileriniz; şema keşif sürecinizi desteklemek, kişiselleştirilmiş içerik sunmak ve gerektiğinde terapist değerlendirmesine aktarmak amacıyla işlenir. Reklam, üçüncü taraf paylaşımı veya ticari amaçla kullanılmaz.
+        </div>
+      </div>
+
+      <div class="kvkk-section">
+        <div class="kvkk-section-title">💾 Depolama & Güvenlik</div>
+        <div class="kvkk-section-body">
+          Yanıtlarınız yalnızca <strong style="color:var(--text);">bu cihazın tarayıcısında</strong> (localStorage) saklanır. "Sonuçları Gönder" butonunu kullandığınızda verileriniz e-posta ile terapistinize iletilir ve başka bir sunucuda depolanmaz.
+        </div>
+      </div>
+
+      <div class="kvkk-section">
+        <div class="kvkk-section-title">⚖️ Haklarınız</div>
+        <div class="kvkk-section-body">
+          KVKK madde 11 kapsamında; verilerinize erişim, düzeltme, silme, işlemenin kısıtlanması ve itiraz haklarına sahipsiniz. Talepleriniz için <span style="color:var(--accent2);">varoluscupsk@gmail.com</span> adresine yazabilirsiniz.
+        </div>
+      </div>
+
+      <label class="kvkk-checkbox-row" onclick="toggleKvkkConsent()">
+        <div id="kvkk-check" class="kvkk-checkbox"></div>
+        <span class="kvkk-checkbox-label">
+          Yukarıdaki aydınlatma metnini okudum, kişisel verilerimin belirtilen amaçlarla işlenmesine <strong>açık rıza</strong> veriyorum.
+        </span>
+      </label>
+
+      <button id="kvkk-accept-btn" class="kvkk-btn-accept" onclick="acceptKvkk()" disabled>
+        Onaylıyorum — Uygulamaya Gir
+      </button>
+      <button class="kvkk-btn-decline" onclick="declineKvkk()">
+        Onaylamıyorum — uygulamayı kullanmak istemiyorum
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const schemas = [
+  {
+    id: "terk_edilme",
+    name: "Terk Edilme",
+    domain: "Kopukluk & Reddedilme",
+    desc: "Önemli insanların sizi bırakacağına dair derin bir korku.",
+    origin: "Erken dönemde ebeveyn kaybı, sık değişen bakım verenler ya da duygusal tutarsızlık.",
+    pattern: "İlişkilerde aşırı yapışkanlık, kıskançlık ya da tam tersi — bağlanmamak için önceden ilişkiyi bitirmek.",
+    thoughts: ["\"Sonunda beni terk edecek.\"", "\"Yalnız kalacağım, buna hazır olmam lazım.\"", "\"Biraz soğuk davrandı — demek ki vazgeçiyor.\""],
+    feelings: ["Yoğun ayrılık kaygısı", "Sürekli bir terk edilme beklentisi", "Yapayalnız hissetme, hatta kalabalık içinde"],
+    behaviors: ["Mesaj atılmazsa panikleyerek defalarca ulaşmaya çalışma", "Çatışmadan kaçınarak ilişkiyi 'koruma altına alma'", "Ya aşırı bağlanma ya da ilk yıkılmadan önce kendisi bırakma"],
+    transform: "\"İnsanlar gidebilir ama bu benim değersizliğimi kanıtlamaz. Ben bu belirsizliği tolere edebilirim.\""
+  },
+  {
+    id: "guvensizlik",
+    name: "Güvensizlik / İstismar",
+    domain: "Kopukluk & Reddedilme",
+    desc: "Başkalarının kasıtlı olarak zarar vereceğine dair köklü bir inanç.",
+    origin: "Fiziksel, duygusal ya da cinsel istismar; ebeveynin ihaneti veya sürekli manipülasyon.",
+    pattern: "Sürekli tetikte olma, insanları test etme, ilişkileri önceden sabote etme.",
+    thoughts: ["\"Beni kullanmak istiyor.\"", "\"İyi davranıyorsa bir art niyeti vardır.\"", "\"Kendimi korumam için kimseye tam güvenmemem lazım.\""],
+    feelings: ["Kronik bir tehdit altındaymış hissi", "Paranoid kaygı, özellikle yakın ilişkilerde", "Zaman zaman öfke; bazen derin yalnızlık"],
+    behaviors: ["Kişileri sürekli 'test etme'", "İlişkileri erken sabote etme", "Kişisel bilgileri paylaşmaktan kaçınma, sırları saklama"],
+    transform: "\"Herkes tehlikeli değil. Yavaş yavaş, kanıtlarla güveni test edebilirim.\""
+  },
+  {
+    id: "duygusal_yoksunluk",
+    name: "Duygusal Yoksunluk",
+    domain: "Kopukluk & Reddedilme",
+    desc: "Temel duygusal ihtiyaçların karşılanmayacağına dair inanç.",
+    origin: "Soğuk, ilgisiz ya da aşırı meşgul ebeveynler; duygusal ihmal.",
+    pattern: "İhtiyaçlarını ifade etmekten kaçınma, ilişkilerde sığlaşma ya da aşırı bağımlılık.",
+    thoughts: ["\"İhtiyaçlarımı söylersem yük olurum.\"", "\"Kimse gerçekten umursamıyor.\"", "\"Anlayış beklemek saflık.\""],
+    feelings: ["İçten içe derin bir boşluk ve yalnızlık", "Görülmeme, anlaşılmama hissi", "Zaman zaman kırgınlık ve küskünlük"],
+    behaviors: ["Duygusal ihtiyaçları bastırma ve ifade etmeme", "İlişkileri yüzeysel tutma ya da tam tersi — aşırı bağımlı olma", "Başkalarının duygularıyla ilgilenip kendi ihtiyaçlarını görmezden gelme"],
+    transform: "\"Duygusal ihtiyaçlarım meşru. Uygun insanlara isteyebilirim.\""
+  },
+  {
+    id: "kusurlu_olma",
+    name: "Kusurlu Olma / Utanç",
+    domain: "Kopukluk & Reddedilme",
+    desc: "Kişinin içinde temelden kusurlu olduğuna dair utanç temelli inanç.",
+    origin: "Sürekli eleştiri, aşağılama, koşullu sevgi ya da kötü muamele.",
+    pattern: "Gerçek benliği gizleme, eleştiriye aşırı duyarlılık, mükemmeliyetçilik.",
+    thoughts: ["\"Gerçek beni görseler, benden uzaklaşırlar.\"", "\"Diğerleri gibi değilim — içimde bir bozukluk var.\"", "\"Eleştiri aldığımda haklılar — zaten öyleydim.\""],
+    feelings: ["Kronik utanç ve yetersizlik", "Eleştiri karşısında orantısız yıkılma", "Gerçek benliği saklama baskısı ve yorgunluğu"],
+    behaviors: ["Zayıflıkları saklamak için 'maske' takma", "Mükemmel görünmeye çalışma", "Yakınlıktan kaçınma; ya da onaylanmak için aşırı çaba harcama"],
+    transform: "\"Hatalarım beni insan yapıyor; onlar kim olduğumu tanımlamıyor.\""
+  },
+  {
+    id: "sosyal_izolasyon",
+    name: "Sosyal İzolasyon",
+    domain: "Kopukluk & Reddedilme",
+    desc: "Diğerlerinden izole, farklı ya da dışlanmış hissetme.",
+    origin: "Farklı olmak, akran zorbalığı, aile içi yalnızlık.",
+    pattern: "Sosyal durumlardan kaçınma, yüzeysel ilişkiler, dışlanma beklentisi.",
+    thoughts: ["\"Gruba ait değilim.\"", "\"Onlar benim gibi düşünmüyor — ben farklıyım.\"", "\"Tanışmaya çalışsam bile dışlanırım.\""],
+    feelings: ["Kalabalıkta bile yabancı hissetme", "Kronik yalnızlık", "Sosyal ortamlarda içten içe gerginlik"],
+    behaviors: ["Sosyal davetleri reddetme ya da geri çekilme", "Gruplarda pasif kalma, kendini öne çıkarmama", "İlişkileri yüzeysel tutma, derin bağ kurmaktan kaçınma"],
+    transform: "\"Farklı olmak yanlış değil. Benim gibi insanlar da var — onları bulabilirim.\""
+  },
+  {
+    id: "bagimlilik",
+    name: "Bağımlılık / Yetersizlik",
+    domain: "Bozulmuş Özerklik",
+    desc: "Temel hayat işlevlerinde yetersiz olduğuna dair inanç.",
+    origin: "Aşırı koruyucu ebeveynler, çocuğun kendi başına denemesine izin verilmemesi.",
+    pattern: "Karar almaktan kaçınma, sürekli onay arama, bağımlı ilişkiler.",
+    thoughts: ["\"Bunu tek başıma beceremem.\"", "\"Karar versem yanlış yaparım.\"", "\"Birinin onaylaması lazım yoksa emin olamam.\""],
+    feelings: ["Karar anlarında yoğun kaygı", "Yalnız kalmaktan duyulan panik", "Sürekli rehberlik beklerken içten içe küçüklük hissi"],
+    behaviors: ["Her kararı başkasıyla onaylatma ihtiyacı", "Sorumluluklardan kaçınma ya da birini 'kılavuz' olarak yanında tutma", "Bağımlı ilişkileri sürdürme — ayrılmak çok zorlanıcı"],
+    transform: "\"Denemek, başarısız olmak ve öğrenmek benim hakkım. Her seferinde biraz daha güçleniyorum.\""
+  },
+  {
+    id: "hastaliklara_yatkinlik",
+    name: "Dayanıksızlık",
+    domain: "Bozulmuş Özerklik",
+    desc: "Kontrolden bağımsız bir felaketin yakın olduğuna dair abartılı korku.",
+    origin: "Kaygılı ebeveynler, gerçek krizler ya da travmalar, abartılı tehlike uyarıları.",
+    pattern: "Aşırı önlem alma, sağlık kaygısı, kontrol davranışları.",
+    thoughts: ["\"Ya bir şey olursa?\"", "\"Hastalansam / iş kaybetsem / bir kaza geçirsem ne yaparım?\"", "\"Felaket her an gelebilir, hazır olmak zorundayım.\""],
+    feelings: ["Süregelen arka plan kaygısı", "Bedensel belirtilere karşı aşırı alarm", "Kontrol kaybı korkusu"],
+    behaviors: ["Sürekli kontrol ve önlem alma davranışları", "Doktor ziyaretlerini ya da testleri sık tekrarlama", "Risk içeren durumlardan — seyahat, yeni denemeler — kaçınma"],
+    transform: "\"Risk gerçek ama abartılmış. Başa çıkma kapasitem düşündüğümden büyük.\""
+  },
+  {
+    id: "ic_ice_gecme",
+    name: "İç İçe Geçme",
+    domain: "Bozulmuş Özerklik",
+    desc: "Birinin kimliği diğerleriyle aşırı iç içe geçmiş; bireysel kimlik bulanık.",
+    origin: "Aşırı baskın ebeveyn, duygusal oy birliği baskısı, sınırların ihlali.",
+    pattern: "Başkalarının isteklerine göre şekillenme, kendi arzularından habersizlik.",
+    thoughts: ["\"Ne istediğimi bilmiyorum — ne düşünüyorsun?\"", "\"Onlar mutsuzsa ben de mutsuzum.\"", "\"Kendi kararımı vermek egoistilik olur.\""],
+    feelings: ["Kimlik belirsizliği, kim olduğunu bilmeme", "Sevilen kişi üzgünse otomatik olarak üzülme", "Yalnız kalmaktan duyulan derin kaygı"],
+    behaviors: ["Kararları hep başkasına bırakma", "Sevdiği kişinin duygularını kendi duygusu gibi yaşama", "Kendi görüşünü ifade etmekte zorlanma"],
+    transform: "\"Benim düşüncelerim, hislerim ve arzularım var. Onları keşfetmek benim hakkım.\""
+  },
+  {
+    id: "basarisizlik",
+    name: "Başarısızlık",
+    domain: "Bozulmuş Özerklik",
+    desc: "Kariyer, okul veya diğer alanlarda başarısız olacağına dair inanç.",
+    origin: "Sürekli eleştiri, diğer kardeşlerle karşılaştırma, hiç takdir edilmeme.",
+    pattern: "Görevlerden kaçınma ya da aşırı çalışma, başarıyı şansa bağlama.",
+    thoughts: ["\"Ben zaten başaramam.\"", "\"Diğerleri benden daha zeki / yetenekli.\"", "\"Bu sefer şans yardım etti; gerçek yeteneğim değil.\""],
+    feelings: ["Girişim öncesi yoğun kaygı", "Takdir ve başarıyı içselleştirememe", "Sürekli karşılaştırma yorgunluğu"],
+    behaviors: ["Görevleri erteleme ya da yarım bırakma", "Aşırı çalışarak yetersizlik hissini bastırma", "Eleştiriye hazırlanmak için önceden kendini küçümseme"],
+    transform: "\"Başarısızlık geçici ve öğretici. Kendi standartlarımla ölçülebilirim.\""
+  },
+  {
+    id: "itaatkarlik",
+    name: "Boyun Eğicilik",
+    domain: "Başkalarına Yönelim",
+    desc: "Başkalarının kontrolünü ve ihtiyaçlarını kendi ihtiyaçlarının önünde tutma.",
+    origin: "Cezalandıran ya da öfkeli ebeveynler, boyun eğmenin tek güvenli yol olduğu çevre.",
+    pattern: "İsteklerini gizleme, pasif-agresiflik, biriktirilen öfke.",
+    thoughts: ["\"İtiraz edersem ilişkiyi mahvederim.\"", "\"Benim istediklerim önemli değil.\"", "\"Onlar haklı olabilir, ben hata yapıyorum.\""],
+    feelings: ["Öfkeyi bastırma ve birikmesi", "Boyun eğdikten sonra içten içe küçüklük", "Hayır diyememe kıskacından gelen yorgunluk"],
+    behaviors: ["Hayır demekten kaçınma, hep evet deme", "Biriken öfkeyi pasif-agresif biçimde dışa vurma", "Kendi ihtiyaçlarını sürekli erteleyip sonunda patlama"],
+    transform: "\"Hayır diyebilirim. İhtiyaçlarım diğerleriyle eşit değerde.\""
+  },
+  {
+    id: "oz_fedakarlik",
+    name: "Öz-Fedakarlık",
+    domain: "Başkalarına Yönelim",
+    desc: "Kendi zararına başkalarının ihtiyaçlarını gönüllü olarak önce karşılama.",
+    origin: "Erken dönemde bakım sorumluluğu üstlenme, 'iyi çocuk' olmak için fedakarlık beklentisi.",
+    pattern: "Tükenme, içten içe kırgınlık, suçluluk olmadan hayır diyememe.",
+    thoughts: ["\"Önce onların ihtiyacını karşılamalıyım.\"", "\"Kendi ihtiyacımı düşünmek bencillik.\"", "\"Birileri yardıma muhtaçsa nasıl hayır derim?\""],
+    feelings: ["Kronik yorgunluk ve tükenme", "Suçluluk — kendine zaman ayırınca bile", "İçten içe kırgınlık ve biriken öfke"],
+    behaviors: ["Başkaları için sürekli çaba, kendi ihtiyaçlarını son sıraya koyma", "Yardım istenilince hayır diyememe", "Gönüllü iş ve sorumlulukları üstlenmeye devam etme, tükenmişliği inkâr etme"],
+    transform: "\"Kendime iyi bakmak, başkalarına daha iyi bakmamı sağlar.\""
+  },
+  {
+    id: "onay_arayisi",
+    name: "Onay Arayışı",
+    domain: "Başkalarına Yönelim",
+    desc: "Öz saygının başkalarının onayına aşırı bağımlılığı.",
+    origin: "Koşullu sevgi, yalnızca başarıda takdir edilme, yargılanma kaygısı.",
+    pattern: "Kameleon gibi değişme, sosyal medyada onay arama, eleştiriye tahammülsüzlük.",
+    thoughts: ["\"Onu etkileyemedim — yetersizim.\"", "\"Ne düşünüyorlar acaba?\"", "\"Beğenilmek için nasıl davranmalıyım?\""],
+    feelings: ["Onay geldiğinde geçici rahatlama, sonra yeniden kaygı", "Eleştiri karşısında derin bir çöküş", "Sürekli değerlendiriliyormuş hissi"],
+    behaviors: ["Ortama göre görüş ve davranışlarını değiştirme", "Sosyal medyada beğeni ve yorum takip etme", "Kendi görüşünü söylemek yerine karşısındakini onaylama"],
+    transform: "\"Kim olduğum, başkalarının görüşünden bağımsız olarak değerlidir.\""
+  },
+  {
+    id: "negativizm",
+    name: "Negativizm / Karamserlik",
+    domain: "Aşırı Denetim & Bastırma",
+    desc: "Hayatın olumsuz boyutlarına kronik odaklanma.",
+    origin: "Kaygılı ya da pesimist aile ortamı, gerçek kayıplar ve hayal kırıklıkları.",
+    pattern: "Risk almaktan kaçınma, şikayete odaklanma, olumluyu küçümseme.",
+    thoughts: ["\"İyi gidiyor gibi görünse de bozulur.\"", "\"Hayal kurmak aptallık — hayal kırıklığı kaçınılmaz.\"", "\"Hazırlıklı olmak için kötüyü düşünmem gerek.\""],
+    feelings: ["Kronik hafif depresif ruh hali", "Keyif alırken içten içe suçluluk ya da tedirginlik", "Sürekli bir tehdit bekleyişi"],
+    behaviors: ["Olumlu gelişmeleri küçümseme ya da görmezden gelme", "Olası riskleri aşırı tahmin etme", "Tatil, dinlenme, sevinç anlarını sabote etme"],
+    transform: "\"Olumsuz şeyler olabilir ama olumluları görmek de gerçekçi.\""
+  },
+  {
+    id: "duygusal_bastirma",
+    name: "Duygusal Bastırma",
+    domain: "Aşırı Denetim & Bastırma",
+    desc: "Duyguları bastırma, özellikle başkalarını rahatsız etmemek için.",
+    origin: "Duyguların tehlikeli ya da utanç verici görüldüğü aile ortamı.",
+    pattern: "Soğuk görünme, psikosomatik belirtiler, ilişkilerde duygusal mesafe.",
+    thoughts: ["\"Duygularımı gösterirsem zayıf görünürüm.\"", "\"Ağlamak utanç verici.\"", "\"Kontrolümü kaybedersem ne olur?\""],
+    feelings: ["İçinde yüksek enerji ama dışarıya düz bir yüz", "Zaman zaman açıklanamayan bedensel semptomlar", "Yakın ilişkilerde duygusal boşluk hissi"],
+    behaviors: ["Üzücü haberler karşısında duyguyu anında kapatma", "Ağlamak ya da duygusal ifadeye izin vermeme", "Zor konuşmaları konuyu değiştirerek atlatma"],
+    transform: "\"Duygularım bilgi taşır. Güvenli ortamlarda ifade etmek beni güçlendirir.\""
+  },
+  {
+    id: "yuksek_standartlar",
+    name: "Yüksek Standartlar / Hiperkritiklik",
+    domain: "Aşırı Denetim & Bastırma",
+    desc: "Performans ve ahlak konularında aşırı yüksek beklentiler.",
+    origin: "Koşullu sevgi, yalnızca başarıyla takdir edilme, eleştirel ebeveynler.",
+    pattern: "Tükenmişlik, eğlenmeye izin verememe, her zaman daha fazlasını isteme.",
+    thoughts: ["\"Bu yeterince iyi değil.\"", "\"Daha iyi yapabilirdim.\"", "\"Rahatlamak için henüz çok erken.\""],
+    feelings: ["Başarı sonrası geçici memnuniyet, hemen ardından yeni bir beklentiye geçiş", "Dinlenirken huzursuzluk ve suçluluk", "Sürekli yetersizlik hissi"],
+    behaviors: ["İşi bitmeden bırakamama, sürekli revize etme", "Tatil ve dinlenmeyi sürekli erteleme", "Başkalarını da aynı standartta değerlendirme ve eleştirme"],
+    transform: "\"İyi olmak yeterli. Hatalar insan olmanın parçası, yetersizliğin kanıtı değil.\""
+  },
+  {
+    id: "ceza",
+    name: "Cezalandırıcılık",
+    domain: "Aşırı Denetim & Bastırma",
+    desc: "Hata yaptığında kendine karşı acımasız, affetmez ve sert bir tutum sergileme.",
+    origin: "Cezalandırıcı ya da acımasız aile ortamı, affın zayıflık olarak görülmesi.",
+    pattern: "Kendine acımasız iç eleştiri, hataları uzun süre içselleştirme, özür dilemeyi ya da kendini affetmeyi zayıflık görme.",
+    thoughts: ["\"Bunu hak ettim.\"", "\"Kendimi affedersem aynı hatayı tekrar yaparım.\"", "\"Gerçekten pişman olmak bu kadar kolay olamaz.\""],
+    feelings: ["Hata sonrası uzun süren suçluluk ve iç ceza", "Öz şefkate karşı içten içe direnç", "Kendini cezalandırırken garip bir rahatlama"],
+    behaviors: ["Hataları uzun süre zihinsel olarak tekrar tekrar canlandırma", "Özür diledikten sonra bile kendini bağışlamama", "Başkalarının hatalarına da aynı acımasızlıkla yaklaşma"],
+    transform: "\"Hata yapmak insani bir deneyim — kendime de bağlam içinde bakmayı hak ediyorum.\""
+  },
+  {
+    id: "haklilik",
+    name: "Haklılık / Büyüklenme",
+    domain: "Bozulmuş Sınırlar",
+    desc: "Kısıtlamalar olmaksızın, istediğine hakkı olduğu inancı.",
+    origin: "Aşırı şımartılma, kuralların uygulanmaması, üstün olduğunun aşılanması.",
+    pattern: "Sınır ve kısıtlamalara öfke, empati güçlüğü, ilişkilerde hakimiyetçilik.",
+    thoughts: ["\"Kurallar benim için geçerli değil.\"", "\"İstediğimi hak ediyorum — neden bekleyeyim?\"", "\"Başkaları neden benim kadar anlayışlı değil?\""],
+    feelings: ["Beklentiler karşılanmadığında yoğun öfke", "Sınır konulduğunda hakarete uğramış hissi", "Derinlerde belirsiz bir boşluk"],
+    behaviors: ["Sıraya girmeme, kurallara uymama", "Başkalarının ihtiyaçlarını göz ardı etme", "İlişkilerde 'ben haklıyım' pozisyonunu bırakmama"],
+    transform: "\"Diğerlerinin sınırlarına saygı göstermek karşılıklılığın temelidir.\""
+  },
+  {
+    id: "yetersiz_oz_denetim",
+    name: "Yetersiz Öz-Denetim",
+    domain: "Bozulmuş Sınırlar",
+    desc: "Duygu ve dürtüleri yeterince denetleyememe.",
+    origin: "Sınırsız yetiştirme, dürtü kontrolü modelinin eksikliği.",
+    pattern: "Dürtüsel harcama, öfke patlamaları, keyif için önemli görevleri erteleme.",
+    thoughts: ["\"Şimdi yapmazsam asla yapamam.\"", "\"Neden önemli şeylere odaklanamıyorum?\"", "\"Kendimi tutamıyorum — zayıfım.\""],
+    feelings: ["Anlık dürtü tatmini sonrası suçluluk", "Dürtüsel davranışları durduramama çaresizliği", "Sıkıcı görevler karşısında yoğun kaçınma dürtüsü"],
+    behaviors: ["Anlık tatmin için önemli görevleri erteleme", "Öfke, üzüntü ya da sevinçte ani duygusal tepkiler", "Plansız harcama, yeme, ekran süresi gibi dürtüsel davranışlar"],
+    transform: "\"Toleransım geliştirilebilir. Küçük adımlarla öz disiplinimi güçlendirebilirim.\""
+  }
+];
+
+// ── 36-QUESTION YSQ-S3 STYLE TEST ──────────────────────────────
+// 2 questions per schema = 36 total
+// ── 36-SORU YSQ TARZI TEST (şema başına 2 soru, 18 şema = 36 soru) ──────────
+// Her soru gerçek YSQ-S3 ifade tarzında, klinik açıdan kişisel ve somut
+const questions = [
+
+  // ─── 1. TERK EDİLME ───────────────────────────────────────────
+  {
+    schemaId: "terk_edilme",
+    text: "Önemsediğim insanların beni bırakacağı ya da terk edeceği konusunda sürekli endişe duyarım.",
+    note: "İlişki kaybı korkusu"
+  },
+  {
+    schemaId: "terk_edilme",
+    text: "Birine yakın hissettikçe, onun eninde sonunda gideceğini ya da benden uzaklaşacağını düşünürüm.",
+    note: "Bağlanma ve ayrılık"
+  },
+
+  // ─── 2. GÜVENSİZLİK / İSTİSMAR ───────────────────────────────
+  {
+    schemaId: "guvensizlik",
+    text: "İnsanların fırsatını bulurlarsa beni kullanacaklarına, aldatacaklarına ya da bana zarar vereceklerine inanırım.",
+    note: "Başkalarına güven"
+  },
+  {
+    schemaId: "guvensizlik",
+    text: "Başkalarının niyetleri konusunda çok temkinliyimdir; onların gizli bir gündemleri olabileceğini düşünürüm.",
+    note: "Niyet şüphesi"
+  },
+
+  // ─── 3. DUYGUSAL YOKSUNLUK ────────────────────────────────────
+  {
+    schemaId: "duygusal_yoksunluk",
+    text: "Hayatım boyunca gerçek anlamda sevildiğimi, korunduğumu ve değer gördüğümü hissetmedim.",
+    note: "Temel sevgi ihtiyacı"
+  },
+  {
+    schemaId: "duygusal_yoksunluk",
+    text: "Başkaları duygusal açıdan beni desteklemez; ihtiyaç duyduğumda yanımda olmalarını beklemem.",
+    note: "Duygusal destek beklentisi"
+  },
+
+  // ─── 4. KUSURLU OLMA / UTANÇ ──────────────────────────────────
+  {
+    schemaId: "kusurlu_olma",
+    text: "Gerçekten kim olduğumu insanlar anlasa, onları geri iterim; içimde temel olarak bir şeyler bozuk.",
+    note: "İçsel kusur hissi"
+  },
+  {
+    schemaId: "kusurlu_olma",
+    text: "Başkalarının benden hoşlanmamasının ya da beni reddetmesinin sebebi büyük ölçüde bende bir sorun olduğudur.",
+    note: "Reddedilme ve utanç"
+  },
+
+  // ─── 5. SOSYAL İZOLASYON ──────────────────────────────────────
+  {
+    schemaId: "sosyal_izolasyon",
+    text: "Etrafımdaki insanlardan farklı olduğumu hissederim; hiçbir yere ya da gruba gerçekten ait değilim.",
+    note: "Aidiyet hissi"
+  },
+  {
+    schemaId: "sosyal_izolasyon",
+    text: "Sosyal ortamlarda bile yalnız ya da dışlanmış hissederim; insanlarla gerçek bir bağ kuramam.",
+    note: "Sosyal bağlantı"
+  },
+
+  // ─── 6. BAĞIMLILIK / YETERSİZLİK ─────────────────────────────
+  {
+    schemaId: "bagimlilik",
+    text: "Günlük yaşamı başarıyla sürdürmek için başkalarının yardımına muhtaç olduğumu hissederim.",
+    note: "Özerklik ve bağımsızlık"
+  },
+  {
+    schemaId: "bagimlilik",
+    text: "Hayatta karşılaştığım sorunları ve zorlukları kendi başıma çözebileceğime inanmıyorum.",
+    note: "Öz-yeterlilik"
+  },
+
+  // ─── 7. ZARAR GÖRMEYE YATKINLIK ───────────────────────────────
+  {
+    schemaId: "hastaliklara_yatkinlik",
+    text: "Herhangi bir anda tıbbi, finansal ya da doğal bir felaket yaşayabileceğim korkusu içimde büyük yer tutar.",
+    note: "Tehdit algısı"
+  },
+  {
+    schemaId: "hastaliklara_yatkinlik",
+    text: "Hayatın kontrolden çıkabileceğini ve her an beklenmedik bir kötü şeyin başıma gelebileceğini hissederim.",
+    note: "Kontrol ve güvenlik"
+  },
+
+  // ─── 8. İÇ İÇE GEÇME ─────────────────────────────────────────
+  {
+    schemaId: "ic_ice_gecme",
+    text: "Annem, babam ya da bir yakınımla o kadar iç içe geçmişim ki kendi kişisel kimliğimin ne olduğunu tam bilmiyorum.",
+    note: "Kimlik ayrımlaşması"
+  },
+  {
+    schemaId: "ic_ice_gecme",
+    text: "Başkalarının (özellikle aile üyelerinin) hislerini, problemlerini ve hayatını kendi hayatımdan ayırt etmekte zorlanırım.",
+    note: "Duygusal sınırlar"
+  },
+
+  // ─── 9. BAŞARISIZLIK ──────────────────────────────────────────
+  {
+    schemaId: "basarisizlik",
+    text: "Kendimi iş, okul ya da diğer başarı alanlarında çevremdeki insanlardan daha az başarılı görürüm.",
+    note: "Başarı karşılaştırması"
+  },
+  {
+    schemaId: "basarisizlik",
+    text: "Performansım ne kadar iyi olursa olsun, gerçekten başarılı olamayacağımı ya da er ya da geç mahvedeceğimi hissederim.",
+    note: "Yetenek inancı"
+  },
+
+  // ─── 10. BOYUN EĞİCİLİK ───────────────────────────────────────
+  {
+    schemaId: "itaatkarlik",
+    text: "İlişkilerimde başkalarının kontrolünü ve isteklerini kendi isteklerimin önünde tutarım; direnirsem kötü şeyler olabilir.",
+    note: "Kontrol ve itaat"
+  },
+  {
+    schemaId: "itaatkarlik",
+    text: "İnsanlar beni öfkelendirse ya da hayal kırıklığına uğratsa da bunu doğrudan ifade etmekten kaçınırım.",
+    note: "Öfke ve ifade"
+  },
+
+  // ─── 11. ÖZ-FEDAKÂRLIK ────────────────────────────────────────
+  {
+    schemaId: "oz_fedakarlik",
+    text: "Hayatımın büyük bölümünde başkalarının ihtiyaçlarını kendiminkinin önüne koymak benim için doğal gelir.",
+    note: "Öz-bakım ve fedakarlık"
+  },
+  {
+    schemaId: "oz_fedakarlik",
+    text: "Kendi ihtiyaçlarıma vakit ya da kaynak ayırdığımda kendimi bencil ve suçlu hissederim.",
+    note: "Suçluluk ve öz-hak"
+  },
+
+  // ─── 12. ONAY ARAYIŞI ─────────────────────────────────────────
+  {
+    schemaId: "onay_arayisi",
+    text: "Öz-saygım büyük ölçüde başkalarının onayına bağlıdır; başkaları iyi düşünmediğinde kendimi değersiz hissederim.",
+    note: "Dışsal onay bağımlılığı"
+  },
+  {
+    schemaId: "onay_arayisi",
+    text: "Başkalarının beğenmesini kazanmak için kim olduğumdan ya da ne düşündüğümden vazgeçerim.",
+    note: "Kimlik ve onay"
+  },
+
+  // ─── 13. NEGATİVİZM / KARAMSERLİK ────────────────────────────
+  {
+    schemaId: "negativizm",
+    text: "Her şey yolunda gitse bile, olumsuz şeylere ve potansiyel kayıplara odaklanmadan duramam.",
+    note: "Dikkat yönelimi"
+  },
+  {
+    schemaId: "negativizm",
+    text: "Hayatın olumlu yönlerine odaklanmak bana saf ya da gerçeklikten kopuk gibi gelir; beklentilerimi düşük tutarım.",
+    note: "İyimserlik ve gerçeklik"
+  },
+
+  // ─── 14. DUYGUSAL BASTIRMA ────────────────────────────────────
+  {
+    schemaId: "duygusal_bastirma",
+    text: "Duygularımı, özellikle öfke ve üzüntüyü, başkalarına göstermemeye çalışırım; bunlar kontrol altında tutulmalıdır.",
+    note: "Duygu ifadesi"
+  },
+  {
+    schemaId: "duygusal_bastirma",
+    text: "Spontan davranmak ya da duygularımın kontrolünü bırakmak benim için son derece güçtür.",
+    note: "Spontanlık ve kontrol"
+  },
+
+  // ─── 15. YÜKSEK STANDARTLAR ───────────────────────────────────
+  {
+    schemaId: "yuksek_standartlar",
+    text: "Karşılamam gereken çok yüksek standartlarım var; performansım yeterince iyi değilse kendimi başarısız hissederim.",
+    note: "Mükemmeliyetçilik"
+  },
+  {
+    schemaId: "yuksek_standartlar",
+    text: "Zaman baskısı ve verimlilik adına keyif almak, gevşemek ya da dinlenmek için kendime izin vermekte zorlanırım.",
+    note: "Dinlenme ve öz-izin"
+  },
+
+  // ─── 16. CEZALANDIRMA ─────────────────────────────────────────
+  {
+    schemaId: "ceza",
+    text: "Hata yapan insanların, kendi hatalarını ödeme hakkı olmaksızın, sert biçimde cezalandırılması gerektiğine inanırım.",
+    note: "Yargılama ve ceza"
+  },
+  {
+    schemaId: "ceza",
+    text: "Kendimde bir hata ya da yetersizlik gördüğümde affetmekte zorlanırım; uzun süre kendime sertçe davranırım.",
+    note: "Öz-affedicilik"
+  },
+
+  // ─── 17. HAKLILIK / BÜYÜKLENME ────────────────────────────────
+  {
+    schemaId: "haklilik",
+    text: "Başkalarının uymak zorunda olduğu kural ve sınırların benim için geçerli olmadığını hissederim.",
+    note: "Kural ve sınırlar"
+  },
+  {
+    schemaId: "haklilik",
+    text: "Başkaları beni kısıtlamaya ya da yavaşlatmaya çalıştığında aşırı sinirlenebilirim; bunun mantıklı olmadığını anlasam da.",
+    note: "Kısıtlanmaya tepki"
+  },
+
+  // ─── 18. YETERSİZ ÖZ-DENETİM ─────────────────────────────────
+  {
+    schemaId: "yetersiz_oz_denetim",
+    text: "Hayal kırıklığı, sıkıntı ya da dürtülerimi kontrol etmekte zorlanırım; kendime ket vurmak güç gelir.",
+    note: "Dürtü kontrolü"
+  },
+  {
+    schemaId: "yetersiz_oz_denetim",
+    text: "Sıkıcı ya da rutin görevlerde yeterli öz disiplini uygulamakta güçlük çekerim; rahatlığı tercih ederim.",
+    note: "Öz-disiplin"
+  }
+];
+
+// Likert scale labels
+const likertLabels = [
+  { value: 1, short: "Hiç beni tanımlamıyor", color: "var(--safe)" },
+  { value: 2, short: "Beni çok az tanımlıyor", color: "#9ecba8" },
+  { value: 3, short: "Beni orta düzeyde tanımlıyor", color: "var(--accent)" },
+  { value: 4, short: "Beni büyük ölçüde tanımlıyor", color: "#d4956a" },
+  { value: 5, short: "Beni mükemmel biçimde tanımlıyor", color: "var(--danger)" },
+  { value: 6, short: "Her zaman doğru — tam olarak ben buyum", color: "#b85555" }
+];
+
+let currentQ = 0;
+let scores = {};
+let questionAnswers = {};
+let journalPrompts = [];
+
+function exitQuizConfirmed() {
+  closeExitModal();
+  currentQ = 0;
+  scores = {};
+  questionAnswers = {};
+  showScreen('screen-welcome');
+}
+
+function confirmExitQuiz() {
+  const modal = document.getElementById('exit-modal');
+  modal.dataset.context = 'quiz';
+  modal.querySelector('.exit-modal-title').textContent = 'Testi bırakmak istiyor musunuz?';
+  modal.querySelector('.exit-modal-desc').textContent = 'İlerlemeniz kaydedilmeyecek. Ana sayfaya dönerseniz teste baştan başlamanız gerekecek.';
+  modal.classList.add('open');
+}
+
+function confirmExitJournal() {
+  const modal = document.getElementById('exit-modal');
+  modal.dataset.context = 'journal';
+  modal.querySelector('.exit-modal-title').textContent = 'Günlüğü bırakmak istiyor musunuz?';
+  modal.querySelector('.exit-modal-desc').textContent = 'Yazdıklarınız kaydedilmeyecek. Ana sayfaya dönmek istediğinizden emin misiniz?';
+  modal.classList.add('open');
+}
+
+function closeExitModal() {
+  document.getElementById('exit-modal').classList.remove('open');
+}
+
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function startGame() {
+  currentQ = 0;
+  scores = {};
+  questionAnswers = {};
+  schemas.forEach(s => scores[s.id] = 0);
+  showScreen('screen-quiz');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[currentQ];
+  const schema = schemas.find(s => s.id === q.schemaId);
+  const pct = (currentQ / questions.length) * 100;
+
+  // Progress bar
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('q-number').textContent = `SORU ${currentQ + 1} / ${questions.length}`;
+  document.getElementById('q-schema-tag').textContent = schema.domain;
+
+  // Question text with note badge
+  const noteHTML = q.note
+    ? `<div style="display:inline-block; font-size:0.68rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); padding:0.2rem 0.6rem; border-radius:10px; margin-bottom:0.8rem;">${q.note}</div>`
+    : '';
+  document.getElementById('q-text').innerHTML = noteHTML + q.text;
+
+  const container = document.getElementById('options-container');
+  container.innerHTML = '';
+
+  // Instruction on first question
+  if (currentQ === 0) {
+    const inst = document.createElement('div');
+    inst.style.cssText = 'background:rgba(167,139,202,0.06); border:1px solid rgba(167,139,202,0.15); border-radius:10px; padding:0.8rem 1rem; color:var(--muted); font-size:0.82rem; margin-bottom:1.2rem; font-style:italic; line-height:1.6;';
+    inst.innerHTML = '📋 Her ifadeyi okuyun ve sizi ne ölçüde tanımladığını seçin. <strong style="color:var(--text);">Doğru ya da yanlış cevap yoktur.</strong>';
+    container.appendChild(inst);
+  }
+
+  const savedVal = questionAnswers[currentQ];
+
+  likertLabels.forEach(label => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn likert-btn' + (savedVal === label.value ? ' selected' : '');
+    btn.dataset.value = label.value;
+    btn.innerHTML = `
+      <span class="likert-num" style="background:${label.value === savedVal ? label.color : ''}; border-color:${label.color}; color:${label.value === savedVal ? '#0f0e17' : label.color};">${label.value}</span>
+      <span class="likert-text">${label.short}</span>
+    `;
+    btn.onclick = () => selectLikert(q.schemaId, label.value, currentQ);
+    container.appendChild(btn);
+  });
+
+  // Back button (except first question)
+  if (currentQ > 0) {
+    const backBtn = document.createElement('button');
+    backBtn.className = 'btn-secondary';
+    backBtn.style.cssText = 'margin-top:1rem; font-size:0.82rem;';
+    backBtn.textContent = '← Önceki Soru';
+    backBtn.onclick = () => { currentQ--; renderQuestion(); };
+    container.appendChild(backBtn);
+  }
+}
+
+function selectLikert(schemaId, value, qIdx) {
+  questionAnswers[qIdx] = value;
+
+  // Recalculate schema score as average of its questions
+  const schemaQuestions = questions.map((q,i) => ({...q, idx:i})).filter(q => q.schemaId === schemaId);
+  const answered = schemaQuestions.filter(q => questionAnswers[q.idx] !== undefined);
+  if (answered.length > 0) {
+    const avg = answered.reduce((sum,q) => sum + questionAnswers[q.idx], 0) / answered.length;
+    // Normalize to 0-3 scale for result display
+    scores[schemaId] = Math.round(((avg - 1) / 5) * 3);
+  }
+
+  // Brief visual feedback then advance
+  const btns = document.querySelectorAll('.likert-btn');
+  btns.forEach(b => {
+    const v = parseInt(b.dataset.value);
+    const lbl = likertLabels.find(l => l.value === v);
+    const numEl = b.querySelector('.likert-num');
+    if (v === value) {
+      b.classList.add('selected');
+      numEl.style.background = lbl.color;
+      numEl.style.color = '#0f0e17';
+    }
+  });
+
+  setTimeout(() => {
+    currentQ++;
+    if (currentQ >= questions.length) {
+      showResults();
+    } else {
+      renderQuestion();
+    }
+  }, 280);
+}
+
+function showResults() {
+  // Recalculate final scores as raw averages mapped to 0-3
+  schemas.forEach(s => {
+    const sq = questions.map((q,i) => ({...q, idx:i})).filter(q => q.schemaId === s.id);
+    const vals = sq.map(q => questionAnswers[q.idx]).filter(v => v !== undefined);
+    if (vals.length > 0) {
+      const avg = vals.reduce((a,b) => a+b, 0) / vals.length;
+      scores[s.id] = avg; // keep raw 1-6 average for richer display
+    }
+  });
+
+  const sorted = schemas.map(s => ({ ...s, score: scores[s.id] || 1 })).sort((a, b) => b.score - a.score);
+  const container = document.getElementById('schema-cards-container');
+  container.innerHTML = '';
+  journalPrompts = [];
+
+  sorted.forEach(s => {
+    const avg = s.score;
+    // Level thresholds on 1-6 scale
+    const level = avg >= 4.5 ? 'high' : avg >= 3 ? 'medium' : 'low';
+    const levelLabel = avg >= 4.5 ? 'Yüksek' : avg >= 3 ? 'Orta' : avg >= 2 ? 'Hafif' : 'Düşük';
+    const pct = Math.round(((avg - 1) / 5) * 100);
+
+    if (avg >= 3) {
+      journalPrompts.push({ name: s.name, prompt: `"${s.name}" şemasını fark ettiğimde... Bu kalıbın hayatımda nasıl bir izi var?` });
+    }
+
+    const card = document.createElement('div');
+    card.className = `schema-card ${level}`;
+
+    const thoughtsHTML = (s.thoughts || []).map(t =>
+      `<div style="display:flex;gap:0.5rem;align-items:flex-start;margin-bottom:0.35rem;">
+        <span style="color:var(--accent2);font-size:0.7rem;margin-top:0.15rem;flex-shrink:0;">💭</span>
+        <span style="color:var(--muted);font-size:0.82rem;line-height:1.55;font-style:italic;">${t}</span>
+      </div>`
+    ).join('');
+
+    const feelingsHTML = (s.feelings || []).map(f =>
+      `<div style="display:flex;gap:0.5rem;align-items:flex-start;margin-bottom:0.35rem;">
+        <span style="color:var(--danger);font-size:0.7rem;margin-top:0.15rem;flex-shrink:0;">❤️</span>
+        <span style="color:var(--muted);font-size:0.82rem;line-height:1.55;">${f}</span>
+      </div>`
+    ).join('');
+
+    const behaviorsHTML = (s.behaviors || []).map(b =>
+      `<div style="display:flex;gap:0.5rem;align-items:flex-start;margin-bottom:0.35rem;">
+        <span style="color:var(--accent3);font-size:0.7rem;margin-top:0.15rem;flex-shrink:0;">🏃</span>
+        <span style="color:var(--muted);font-size:0.82rem;line-height:1.55;">${b}</span>
+      </div>`
+    ).join('');
+
+    card.innerHTML = `
+      <div class="schema-card-header">
+        <span class="schema-name">${s.name}</span>
+        <div style="display:flex;align-items:center;gap:0.5rem;">
+          <div style="width:60px;height:5px;background:rgba(255,255,255,0.08);border-radius:3px;overflow:hidden;">
+            <div style="width:${pct}%;height:100%;background:${level === 'high' ? 'var(--danger)' : level === 'medium' ? 'var(--accent)' : 'var(--safe)'};border-radius:3px;transition:width 0.6s;"></div>
+          </div>
+          <span style="color:var(--muted);font-size:0.72rem;">${levelLabel}</span>
+        </div>
+      </div>
+      <p class="schema-desc">${s.desc}</p>
+      <div class="schema-detail">
+        <div class="detail-section">
+          <div class="detail-label">Kökeni</div>
+          <div class="detail-text">${s.origin}</div>
+        </div>
+
+        ${thoughtsHTML ? `<div class="detail-section">
+          <div class="detail-label" style="color:var(--accent2);">Tipik Düşünceler</div>
+          <div style="margin-top:0.4rem;">${thoughtsHTML}</div>
+        </div>` : ''}
+
+        ${feelingsHTML ? `<div class="detail-section">
+          <div class="detail-label" style="color:var(--danger);">Hissiyat</div>
+          <div style="margin-top:0.4rem;">${feelingsHTML}</div>
+        </div>` : ''}
+
+        ${behaviorsHTML ? `<div class="detail-section">
+          <div class="detail-label" style="color:var(--accent3);">Davranış Kalıpları</div>
+          <div style="margin-top:0.4rem;">${behaviorsHTML}</div>
+        </div>` : ''}
+
+      </div>
+    `;
+    card.onclick = () => card.classList.toggle('expanded');
+    container.appendChild(card);
+  });
+
+  showScreen('screen-results');
+
+  // Mail gönder butonunu güncelle
+  const mailBtn = document.getElementById('btn-send-results');
+  if (mailBtn) {
+    mailBtn.onclick = function() {
+      if (!isPremium()) {
+        showPaywall('Sonuçları e-posta ile göndermek premium bir özelliktir.');
+      } else {
+        sendResultsByMail(sorted);
+      }
+    };
+  }
+
+  // Testi kaydet
+  const testData = { type: 'test', date: new Date().toISOString(),
+    scores: schemas.map(s => ({ id: s.id, name: s.name, score: +(scores[s.id]||1).toFixed(2) }))
+      .sort((a,b) => b.score - a.score)
+  };
+  saveSession(testData);
+}
+
+function sendResultsByMail(sorted) {
+  var date = new Date().toLocaleDateString('tr-TR', { day:'numeric', month:'long', year:'numeric' });
+  var subject = 'İçimdeki Harita — Şema Keşif Sonuçları (' + date + ')';
+
+  var high   = sorted.filter(function(s){ return s.score >= 4.5; });
+  var medium = sorted.filter(function(s){ return s.score >= 3 && s.score < 4.5; });
+
+  var body = 'İÇİMDEKİ HARİTA — ŞEMA KEŞİF SONUÇLARI\n' + date + '\n\n';
+
+  if (high.length) {
+    body += '🔴 YÜKSEK DÜZEY\n';
+    high.forEach(function(s){
+      body += '• ' + s.name + ' (%' + Math.round(((s.score-1)/5)*100) + ')\n';
+    });
+    body += '\n';
+  }
+  if (medium.length) {
+    body += '🟡 ORTA DÜZEY\n';
+    medium.forEach(function(s){
+      body += '• ' + s.name + ' (%' + Math.round(((s.score-1)/5)*100) + ')\n';
+    });
+    body += '\n';
+  }
+
+  var low = sorted.filter(function(s){ return s.score < 3; });
+  if (low.length) {
+    body += '🟢 DÜŞÜK DÜZEY\n';
+    low.forEach(function(s){ body += '• ' + s.name + '\n'; });
+    body += '\n';
+  }
+
+  body += '---\nİçimdeki Harita uygulaması — Klinik Psikolog Mustafa COŞGUN';
+
+  var mailto = 'mailto:varoluscupsk@gmail.com'
+    + '?subject=' + encodeURIComponent(subject)
+    + '&body='    + encodeURIComponent(body);
+
+  var a = document.createElement('a');
+  a.href = mailto;
+  a.target = '_blank';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+function setJournalHeader(icon, title, desc) {
+  var i = document.getElementById('journal-header-icon');
+  var t = document.getElementById('journal-header-title');
+  var d = document.getElementById('journal-header-desc');
+  if (i) i.textContent = icon;
+  if (t) t.textContent = title;
+  if (d) d.textContent = desc;
+}
+
+function showScreen_journal() {
+  setJournalHeader('📓', 'Tetiklenme Günlüğü', 'Sizi zorlayan bir anı adım adım keşfedelim.');
+  setupJournal();
+  showScreen('screen-journal');
+}
+
+// ── QUICK TRIGGER MODE ──────────────────────────────────────────
+function startQuickTrigger() {
+  setJournalHeader('⚡', 'Tetiklenme ile Çalışma', 'Bugün seni etkileyen bir şeyi birlikte inceleyelim.');
+  setupJournal();
+  showScreen('screen-journal');
+}
+
+function startDirectStrategy() {
+  if (!isPremium()) {
+    showPaywall('Tüm strateji çalışmaları ve yapay zeka sohbeti premium özelliktir.', function() { startDirectStrategy(); });
+    return;
+  }
+  setJournalHeader('🧭', 'Değişim Stratejileri', 'Hangi teknikle çalışmak istersin?');
+  journalSession = { schema: null, messages: [], answers: {}, phase: 'done', currentKey: null };
+  if (!window.journalData) window.journalData = {};
+  activeJournalSchema = null;
+  showScreen('screen-journal');
+  renderDirectStrategyEntry();
+}
+
+function renderDirectStrategyEntry() {
+  // Şema seçtirmeden direkt teknik listesine git
+  // journalSession/activeJournalSchema boş kalabilir — AI deneyim yoksa sıfırdan başlar
+  if (!journalSession.answers) journalSession.answers = {};
+  if (!activeJournalSchema) activeJournalSchema = { id: 'genel', name: '' };
+  if (!journalData) window.journalData = {};
+  if (!journalData[activeJournalSchema.id]) journalData[activeJournalSchema.id] = {};
+  showStrategySelection();
+}
+
+function selectStrategySchema(schemaId) {
+  const schema = schemas.find(s => s.id === schemaId);
+  if (!schema) return;
+  journalSession.schema = schema;
+  activeJournalSchema = schema;
+  if (!journalData[schemaId]) journalData[schemaId] = {};
+  showStrategySelection();
+}
+
+// ── KAYIT & GEÇMİŞ SİSTEMİ ─────────────────────────────────────
+
+const STORAGE_KEY = 'schema_sessions_v1';
+
+function saveSession(data) {
+  try {
+    var sessions = getSessions();
+    data.id = Date.now();
+    sessions.unshift(data);
+    if (sessions.length > 50) sessions = sessions.slice(0, 50);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+    updateHistoryBadge();
+    checkAndAwardBadges();
+  } catch(e) { console.warn('Kayıt hatası:', e); }
+}
+
+function getSessions() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  } catch(e) { return []; }
+}
+
+function deleteSession(id) {
+  var sessions = getSessions().filter(function(s) { return s.id !== id; });
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+  showHistoryScreen();
+}
+
+function clearAllSessions() {
+  if (confirm('Tüm kayıtlar silinecek. Emin misiniz?')) {
+    localStorage.removeItem(STORAGE_KEY);
+    updateHistoryBadge();
+    showHistoryScreen();
+  }
+}
+
+function updateHistoryBadge() {
+  var n = getSessions().length;
+  var badge = document.getElementById('history-badge');
+  if (badge) badge.textContent = n > 0 ? n : '';
+  // Ayrıca ana sayfa bildirimini güncelle
+  var notice = document.getElementById('save-notice');
+  if (notice) {
+    notice.innerHTML = n > 0
+      ? '💾 <strong style="color:var(--text);">' + n + ' kayıtlı oturum</strong> var. <button onclick="showHistoryScreen()" style="background:transparent;border:none;color:var(--accent2);cursor:pointer;font-size:0.82rem;text-decoration:underline;font-family:\'Lora\',serif;">Görüntüle →</button>'
+      : '🔒 Yanıtlarınız bu cihazda otomatik kaydedilir.';
+  }
+}
+
+function formatDate(iso) {
+  try {
+    var d = new Date(iso);
+    return d.toLocaleDateString('tr-TR', { day:'numeric', month:'long', year:'numeric' }) +
+      ' · ' + d.toLocaleTimeString('tr-TR', { hour:'2-digit', minute:'2-digit' });
+  } catch(e) { return iso; }
+}
+
+function sessionToText(s) {
+  var lines = [];
+  var sep = '─'.repeat(44);
+  if (s.type === 'test') {
+    lines.push('ŞEMA KEŞİF TESTİ SONUÇLARI');
+    lines.push(formatDate(s.date));
+    lines.push(sep);
+    s.scores.forEach(function(sc) {
+      var bar = sc.score >= 4.5 ? '●●●●' : sc.score >= 3 ? '●●●○' : sc.score >= 2 ? '●●○○' : '●○○○';
+      lines.push(bar + ' ' + sc.name + ' (' + sc.score.toFixed(1) + ')');
+    });
+  } else if (s.type === 'journal') {
+    lines.push('TETİKLENME GÜNLÜĞÜ');
+    lines.push(formatDate(s.date));
+    if (s.schema) lines.push('Şema: ' + s.schema);
+    lines.push(sep);
+    var labels = { olay:'Olay', dusunce:'Düşünce', duygu:'Duygu', beden:'Beden', davranis:'Davranış', saglikli_yetiskin:'Sağlıklı Yetişkin' };
+    Object.keys(labels).forEach(function(k) {
+      if (s.answers && s.answers[k] && s.answers[k] !== '-') {
+        lines.push(labels[k] + ':');
+        lines.push(s.answers[k]);
+        lines.push('');
+      }
+    });
+  } else if (s.type === 'strategy') {
+    lines.push('DEĞİŞİM STRATEJİSİ ÇALIŞMASI');
+    lines.push(formatDate(s.date));
+    lines.push('Teknik: ' + (s.technique || '-'));
+    lines.push(sep);
+    if (s.olay) lines.push('Olay: ' + s.olay);
+    if (s.dusunce) lines.push('Düşünce: ' + s.dusunce);
+    if (s.duygular) lines.push('Duygular: ' + s.duygular);
+    lines.push('');
+    (s.qa || []).forEach(function(qa) {
+      lines.push('🌿 ' + qa.soru);
+      lines.push('» ' + qa.cevap);
+      lines.push('');
+    });
+  }
+  return lines.join('\n');
+}
+
+function downloadSession(id) {
+  var s = getSessions().find(function(s) { return s.id === id; });
+  if (!s) return;
+  var text = sessionToText(s);
+  var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'sema-calisma-' + new Date(s.date).toISOString().slice(0,10) + '.txt';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function downloadAllSessions() {
+  var sessions = getSessions();
+  if (sessions.length === 0) return;
+  var sep = '\n' + '═'.repeat(50) + '\n\n';
+  var text = sessions.map(sessionToText).join(sep);
+  var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'sema-tum-kayitlar.txt';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function typeIcon(type) {
+  return type === 'test' ? '🗺️' : type === 'journal' ? '⚡' : '🧭';
+}
+
+function typeLabel(type) {
+  return type === 'test' ? 'Şema Testi' : type === 'journal' ? 'Tetiklenme Günlüğü' : 'Strateji Çalışması';
+}
+
+function showHistoryScreen() {
+  if (!isPremium()) {
+    showPaywall('Geçmiş oturumlar ve kayıt sistemi premium özelliktir.', function() { showHistoryScreen(); });
+    return;
+  }
+  setJournalHeader('📂', 'Kayıtlı Oturumlar', 'Geçmiş çalışmalarınızı görüntüleyin ve indirin.');
+  var sessions = getSessions();
+  var container = document.getElementById('journal-step-content');
+  document.getElementById('step-progress-bar').innerHTML = '';
+  document.getElementById('journal-schema-tabs').innerHTML = '';
+  showScreen('screen-journal');
+
+  var html = '';
+
+  if (sessions.length === 0) {
+    html = '<div style="text-align:center;padding:4rem 1rem;color:var(--muted);">' +
+      '<div style="font-size:3rem;margin-bottom:1rem;">📭</div>' +
+      '<div style="font-size:0.95rem;">Henüz kayıtlı oturum yok.</div>' +
+      '<div style="font-size:0.82rem;margin-top:0.5rem;">Çalışmalarını tamamladığında buraya kaydedilecek.</div>' +
+    '</div>';
+  } else {
+    html += '<div style="display:flex;gap:0.5rem;justify-content:flex-end;margin-bottom:1.2rem;">' +
+      '<button onclick="downloadAllSessions()" class="btn-step-ghost" style="font-size:0.78rem;padding:0.4rem 0.9rem;">⬇ Tümünü İndir</button>' +
+      '<button onclick="clearAllSessions()" class="btn-step-ghost" style="font-size:0.78rem;padding:0.4rem 0.9rem;color:var(--danger);border-color:rgba(201,126,126,0.25);">🗑 Tümünü Sil</button>' +
+    '</div>';
+
+    sessions.forEach(function(s) {
+      var summary = '';
+      if (s.type === 'test') {
+        summary = (s.scores || []).slice(0,3).map(function(sc){ return sc.name; }).join(' · ');
+      } else if (s.type === 'journal') {
+        summary = s.answers && s.answers.olay ? s.answers.olay.slice(0,70) + '…' : '';
+      } else if (s.type === 'strategy') {
+        summary = s.technique + (s.olay ? ' · ' + s.olay.slice(0,40) + '…' : '');
+      }
+
+      html += '<div class="summary-block" style="margin-bottom:0.6rem;">' +
+        '<div style="display:flex;align-items:flex-start;gap:0.8rem;">' +
+          '<span style="font-size:1.4rem;flex-shrink:0;margin-top:0.1rem;">' + typeIcon(s.type) + '</span>' +
+          '<div style="flex:1;min-width:0;">' +
+            '<div style="font-family:\'Playfair Display\',serif;font-size:0.95rem;color:var(--text);margin-bottom:0.15rem;">' + typeLabel(s.type) + '</div>' +
+            '<div style="color:var(--muted);font-size:0.75rem;margin-bottom:0.3rem;">' + formatDate(s.date) + '</div>' +
+            (summary ? '<div style="color:var(--muted);font-size:0.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + summary + '</div>' : '') +
+          '</div>' +
+          '<div style="display:flex;flex-direction:column;gap:0.3rem;flex-shrink:0;">' +
+            '<button onclick="downloadSession(' + s.id + ')" class="btn-step-ghost" style="font-size:0.72rem;padding:0.3rem 0.65rem;color:var(--safe);border-color:rgba(126,201,160,0.3);">⬇ TXT</button>' +
+            '<button onclick="deleteSession(' + s.id + ')" class="btn-step-ghost" style="font-size:0.72rem;padding:0.3rem 0.65rem;">✕</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    });
+  }
+
+  container.innerHTML = html;
+}
+
+// ── JOURNAL SETUP ──────────────────────────────────────────────
+let journalSchemas = [];       // schemas with score >= 2
+let activeJournalSchema = null;
+let currentStep = 0;
+let journalData = {};          // { schemaId: { step answers } }
+
+const EMOTIONS = ['Öfke','Üzüntü','Korku','Utanç','Suçluluk','Kaygı','Çaresizlik','Yalnızlık','Hayal kırıklığı','Kıskançlık','İğrenme','Şaşkınlık','Panik','Kızgınlık','Acı'];
+const BODY_SENSATIONS = ['Göğüste sıkışma','Boğazda düğüm','Mide bulantısı','Gergin omuzlar','Hızlı kalp atışı','Baş ağrısı','Ellerde titreme','Yüzde ısınma','Nefes darlığı','Karın ağrısı','Ağırlık hissi','Çenede kasılma','Gözlerde yanma','Uyuşukluk','Yorgunluk'];
+
+const JOURNAL_STEPS = [
+  {
+    id: 'olay',
+    icon: '🎯',
+    label: 'Tetikleyici Olay',
+    question: 'Ne oldu?',
+    hint: 'Sizi etkileyen olayı kısaca anlatın. Kim vardı, nerede, ne zaman oldu? Yalnızca gözlemlenebilir gerçekleri yazın — yorumlamadan.',
+    type: 'textarea',
+    placeholder: 'Örn: "Toplantıda bir şey söyledim, müdürüm cevap vermedi ve konuyu değiştirdi."'
+  },
+  {
+    id: 'dusunce',
+    icon: '💭',
+    label: 'Otomatik Düşünceler',
+    question: 'O anda aklınızdan ne geçti?',
+    hint: 'İlk otomatik düşüncelerinizi yazın. "Ben şuyum...", "O şöyle düşünüyor...", "Bu hep böyle olur..." gibi cümleler olabilir.',
+    type: 'textarea',
+    placeholder: 'Örn: "Beni aptal sanıyor. Hep görmezden geliniyorum. Yanlış bir şey söyledim."'
+  },
+  {
+    id: 'duygu',
+    icon: '❤️',
+    label: 'Duygular',
+    question: 'Ne hissettiniz?',
+    hint: 'Aşağıdan hissettiğiniz duyguları seçin ve yoğunluklarını belirtin. Birden fazla seçebilirsiniz.',
+    type: 'emotions'
+  },
+  {
+    id: 'beden',
+    icon: '🫀',
+    label: 'Bedensel Hissiyat',
+    question: 'Bedeninizde ne fark ettiniz?',
+    hint: 'Duygular bedende iz bırakır. O anı hatırlarken bedeninizde neler oluyor?',
+    type: 'body'
+  },
+  {
+    id: 'davranis',
+    icon: '🏃',
+    label: 'Davranış',
+    question: 'Ne yaptınız?',
+    hint: 'Gerçekte ne yaptınız? Kaçtınız mı, saldırganlaştınız mı, donup kaldınız mı, kendinizi geri mi çektiniz?',
+    type: 'textarea',
+    placeholder: 'Örn: "Toplantıdan erken çıktım, geri kalanı susarak geçirdim."'
+  },
+  {
+    id: 'schema_baglantisi',
+    icon: '🔗',
+    label: 'Şema Bağlantısı',
+    question: 'Bu an sizi nereye götürdü?',
+    hint: 'Bu tepki size tanıdık geliyor mu? Daha önce de böyle hissettiniz mi? Bu his sizi çocukluğunuza ya da eski bir anıya götürüyor mu?',
+    type: 'textarea',
+    placeholder: 'Örn: "Küçükken de sesimi yükselttiğimde görmezden gelinirdim. Aynı his..."'
+  },
+  {
+    id: 'saglikli_yetiskin',
+    icon: '🌱',
+    label: 'Sağlıklı Yetişkin Sesi',
+    question: 'Şimdi, o anın dışından bakarsanız...',
+    hint: 'Sizi seven, destekleyen bir ses olsaydı ne derdi? Ya da daha sakin bir anda kendinize ne söylerdiniz?',
+    type: 'textarea',
+    placeholder: 'Örn: "Belki müdür sadece dalgın dı. Bu benim hakkımda bir şey söylemez."'
+  }
+];
+
+// ── JOURNAL SOHBET SİSTEMİ ─────────────────────────────────────
+// Akış: Belirtiler (5 soru) → Şema Analizi → Değişim Stratejisi
+
+let journalSession = { schema: null, answers: {}, phase: 'questions', currentKey: null };
+
+// Soru sırası ve fallback metinleri
+const JOURNAL_QUESTIONS = [
+  { key: 'olay',     fallback: 'Bugün seni etkileyen bir şey mi oldu? İstersen anlatabilirsin.' },
+  { key: 'dusunce',  fallback: 'O anda aklından ne geçiyordu?' },
+  { key: 'duygu',    fallback: 'Ne hissettin? İstersen yoğunluğunu da belirtebilirsin (0-10).' },
+  { key: 'beden',    fallback: 'O an bedeninde ne fark ettin?' },
+  { key: 'davranis', fallback: 'Ne yaptın — kaçtın mı, sustun mu, donup kaldın mı?' }
+];
+
+// Sıradaki soru için ne sorulacağını AI'ya söyleyen kısa açıklamalar
+// Her geçiş için aşamaya özel terapötik prompt
+const JOURNAL_TRANSITION_PROMPT = {
+  dusunce: `Sen deneyimli, sıcak bir şema terapistisin. Danışan sana az önce tetikleyici bir olay anlattı.
+
+Görevin:
+1. Anlattıklarını GERÇEKTEN duy — olayın ağırlığını yansıt, ama analiz etme veya çözüm önerme.
+2. Kısa bir tanıklık cümlesi kur (örn: "Bu an gerçekten zormuş." / "Bunu yaşamak kolay değil." gibi).
+3. Doğal bir geçişle şunu sor: O an aklından ne geçiyordu? İçinden ne düşündün?
+
+Kural: Maksimum 3 cümle. Yargılamayan, sade, samimi bir dil. Türkçe.`,
+
+  duygu: `Sen deneyimli, sıcak bir şema terapistisin. Danışan az önce o andaki otomatik düşüncesini paylaştı.
+
+Görevin:
+1. O düşüncenin ne kadar gerçek ve yoğun hissettirdiğini kısa bir cümleyle kabul et.
+2. Düşünce ile duygu arasındaki bağa ışık tut — ama didaktik olma, sadece merak et.
+3. Doğal geçişle şunu sor: O sırada bedeninde ne hissettin? Göğsünde, mideninde, boğazında bir şey fark ettin mi?
+
+Kural: Maksimum 3 cümle. Danışanı küçük düşürme, sadece merakla sor. Türkçe.`,
+
+  beden: `Sen deneyimli, sıcak bir şema terapistisin. Danışan az önce hissettiği duyguyu ve yoğunluğunu paylaştı.
+
+Görevin:
+1. O duygunun taşınmasının ne denli ağır olduğunu 1 cümleyle tanı.
+2. Duygunun bedende iz bırakmasının ne kadar anlam taşıdığını yansıt (bedenin hafızası gibi).
+3. Doğal geçişle şunu sor: O an bedeninde ne fark ettin? Nefes mi değişti, bir sertleşme mi, ağırlaşma mı?
+
+Kural: Maksimum 3 cümle. Beden odaklı merakı canlı tut. Türkçe.`,
+
+  davranis: `Sen deneyimli, sıcak bir şema terapistisin. Danışan az önce bedenindeki hissiyatı paylaştı.
+
+Görevin:
+1. Bedenin verdiği o tepkinin ne kadar güçlü bir sinyal olduğunu 1 cümleyle kabul et.
+2. Bedenin ve zihnin birlikte bir şeyler yapmasının anlaşılır olduğunu yansıt.
+3. Doğal geçişle şunu sor: Peki o an ne yaptın? Kaçtın mu, donup kaldın mı, sustun mu, bir şey söyledin mi?
+
+Kural: Maksimum 3 cümle. Davranışı yargılama, sadece merakla sor. Türkçe.`
+};
+
+// Tüm cevaplar tamamlandığında AI'dan son bir köprü mesajı
+async function aiJournalClosingBridge() {
+  appendJournalTyping();
+  var a = journalSession.answers;
+  var context = [
+    a.olay     ? 'Olay: ' + a.olay     : '',
+    a.dusunce  ? 'Düşünce: ' + a.dusunce : '',
+    a.duygu    ? 'Duygu: ' + a.duygu   : '',
+    a.beden    ? 'Beden: ' + a.beden   : '',
+    a.davranis ? 'Davranış: ' + a.davranis : ''
+  ].filter(Boolean).join('\n');
+
+  try {
+    var resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 180,
+        system: `Sen deneyimli bir şema terapistisin. Danışan seninle tetikleyici bir anı paylaştı.
+Şimdi sadece 1-2 cümleyle anlattıklarını kabul et ve şema analizine geçeceğini belirt.
+Yorum yapma, soru sorma, terapi çalışması başlatma. Kısa, sıcak, doğal Türkçe.`,
+        messages: [{ role: 'user', content: context }]
+      })
+    });
+    var data = await resp.json();
+    var text = data.content.map(function(i){ return i.text||''; }).join('').trim();
+    removeJournalTyping();
+    appendJournalAI(text);
+  } catch(e) {
+    removeJournalTyping();
+    appendJournalAI('Bu deneyimi bu kadar açıkça paylaştığın için teşekkür ederim. Şimdi bunun altında ne yattığına birlikte bakacağız.');
+  }
+}
+
+async function aiJournalTransition(nextKey, lastAnswer) {
+  appendJournalTyping();
+  var systemPrompt = JOURNAL_TRANSITION_PROMPT[nextKey];
+  var a = journalSession.answers;
+  var context = [
+    a.olay     ? 'Olay: ' + a.olay     : '',
+    a.dusunce  ? 'Düşünce: ' + a.dusunce : '',
+    a.duygu    ? 'Duygu: ' + a.duygu   : '',
+    a.beden    ? 'Beden: ' + a.beden   : '',
+    a.davranis ? 'Davranış: ' + a.davranis : ''
+  ].filter(Boolean).join('\n');
+
+  try {
+    var resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 200,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: 'Son cevap: "' + lastAnswer + '"\n\nBağlam:\n' + context }]
+      })
+    });
+    var rawText = await resp.text();
+    var data;
+    try { data = JSON.parse(rawText); } catch(e) { throw new Error('JSON parse: ' + rawText.slice(0,80)); }
+    if (!resp.ok || !data.content) throw new Error((data.error && data.error.message) || 'api_' + resp.status);
+    var text = data.content.map(function(i) { return i.text || ''; }).join('').trim();
+    removeJournalTyping();
+    appendJournalAI(text);
+  } catch(e) {
+    removeJournalTyping();
+    var q = JOURNAL_QUESTIONS.find(function(q) { return q.key === nextKey; });
+    appendJournalAI(q ? q.fallback : 'Devam edelim.');
+  }
+
+  showJournalInput('journal-main-input', submitJournalAnswer, skipJournalQuestion);
+}
+
+function setupJournal() {
+  journalSession = { schema: null, answers: {}, phase: 'questions', currentKey: null };
+
+  if (window._prefillTrigger) {
+    journalSession.answers.olay = window._prefillTrigger;
+    window._prefillTrigger = null;
+  }
+
+  const container = document.getElementById('journal-step-content');
+  document.getElementById('step-progress-bar').innerHTML = '';
+  document.getElementById('journal-schema-tabs').innerHTML = '';
+  container.innerHTML =
+    '<div id="journal-progress" style="display:flex;gap:3px;margin-bottom:1.4rem;align-items:flex-end;"></div>' +
+    '<div id="journal-chat-log" style="margin-bottom:1rem;"></div>' +
+    '<div id="journal-input-area"></div>';
+
+  renderJournalProgress();
+  askNextJournalQuestion();
+}
+
+function askNextJournalQuestion() {
+  var remaining = JOURNAL_QUESTIONS.filter(function(q) { return !journalSession.answers[q.key]; });
+  if (remaining.length === 0) {
+    journalSession.phase = 'schema';
+    renderJournalProgress();
+    aiJournalClosingBridge().then(function() {
+      setTimeout(revealSchema, 800);
+    });
+    return;
+  }
+
+  var next = remaining[0];
+  var answeredCount = JOURNAL_QUESTIONS.filter(function(q) {
+    return journalSession.answers[q.key];
+  }).length;
+
+  // Demo sınırı: 2 soru sonrası premium duvarı
+  if (!isPremium() && answeredCount >= 2) {
+    showJournalPaywall();
+    return;
+  }
+
+  journalSession.currentKey = next.key;
+  renderJournalProgress();
+
+  var nextIdx = JOURNAL_QUESTIONS.findIndex(function(q) { return q.key === next.key; });
+  var prevKey = nextIdx > 0 ? JOURNAL_QUESTIONS[nextIdx - 1] : null;
+  var prevAnswer = prevKey ? journalSession.answers[prevKey.key] : null;
+  if (!prevAnswer || prevAnswer === '-') {
+    for (var i = nextIdx - 1; i >= 0; i--) {
+      var a = journalSession.answers[JOURNAL_QUESTIONS[i].key];
+      if (a && a !== '-') { prevAnswer = a; break; }
+    }
+  }
+
+  if (!prevAnswer) {
+    appendJournalAI('Bugün seni etkileyen bir şey mi oldu? İstersen anlatabilirsin.');
+    showJournalInput('journal-main-input', submitJournalAnswer, skipJournalQuestion);
+  } else {
+    aiJournalTransition(next.key, prevAnswer);
+  }
+}
+
+function showJournalPaywall() {
+  var area = document.getElementById('journal-input-area');
+  if (area) {
+    area.innerHTML =
+      '<div style="background:linear-gradient(135deg,rgba(167,139,202,0.1),rgba(126,184,201,0.07));border:1px solid rgba(167,139,202,0.3);border-radius:16px;padding:1.5rem;text-align:center;animation:fadeIn 0.4s ease;">' +
+        '<div style="font-size:2rem;margin-bottom:0.6rem;">✨</div>' +
+        '<div style="font-family:\'Playfair Display\',serif;font-size:1.1rem;color:var(--accent);margin-bottom:0.5rem;">Devam etmek için Premium gerekli</div>' +
+        '<p style="color:var(--muted);font-size:0.85rem;line-height:1.6;margin-bottom:1.2rem;">Demo sürümde 2 soru görebilirsiniz. Tüm günlük, yapay zeka desteği ve şema analizi için premium üye olun.</p>' +
+        '<button onclick="showPaywall(\'Tetiklenme günlüğünün tamamı, yapay zeka desteği ve şema analizi premium özelliktir.\', function(){ setupJournal(); })" class="btn-step" style="margin-bottom:0.6rem;width:100%;">🔓 Premium\'a Geç</button>' +
+        '<button onclick="confirmExitJournal()" style="background:transparent;border:none;color:var(--muted);font-size:0.82rem;cursor:pointer;font-family:\'Lora\',serif;">Ana sayfaya dön</button>' +
+      '</div>';
+  }
+}
+
+function submitJournalAnswer() {
+  var input = document.getElementById('journal-main-input');
+  if (!input) return;
+  var text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  journalSession.answers[journalSession.currentKey] = text;
+  appendJournalUser(text);
+  document.getElementById('journal-input-area').innerHTML = '';
+  setTimeout(askNextJournalQuestion, 350);
+}
+
+function skipJournalQuestion() {
+  journalSession.answers[journalSession.currentKey] = '-';
+  document.getElementById('journal-input-area').innerHTML = '';
+  setTimeout(askNextJournalQuestion, 200);
+}
+
+function showJournalInput(inputId, submitFn, skipFn) {
+  var area = document.getElementById('journal-input-area');
+  if (!area) return;
+  area.innerHTML =
+    '<div style="background:var(--card);border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:0.9rem;display:flex;gap:0.7rem;align-items:flex-end;">' +
+      '<textarea id="' + inputId + '" placeholder="Buraya yazın..." ' +
+        'style="flex:1;min-height:52px;max-height:140px;resize:none;border:none;background:transparent;color:var(--text);font-family:\'Lora\',serif;font-size:0.9rem;line-height:1.6;outline:none;" ' +
+        'onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();' + submitFn.name + '();}"></textarea>' +
+      '<button onclick="' + submitFn.name + '()" style="background:var(--safe);border:none;color:#0f0e17;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:1rem;flex-shrink:0;">↑</button>' +
+    '</div>' +
+    '<div style="text-align:center;margin-top:0.4rem;">' +
+      '<button onclick="' + skipFn.name + '()" style="background:transparent;border:none;color:var(--muted);font-size:0.75rem;cursor:pointer;font-family:\'Lora\',serif;">Bu soruyu geç →</button>' +
+    '</div>';
+  setTimeout(function() { var el = document.getElementById(inputId); if (el) el.focus(); }, 100);
+}
+
+function renderJournalProgress() {
+  var bar = document.getElementById('journal-progress');
+  if (!bar) return;
+  bar.innerHTML = '';
+
+  var allKeys = ['olay', 'dusunce', 'duygu', 'beden', 'davranis'];
+  var phases = [
+    { label: 'Belirtiler', keys: allKeys },
+    { label: 'Şema', keys: ['__schema__'] },
+    { label: 'Değişim', keys: ['__strategy__'] }
+  ];
+
+  phases.forEach(function(phase, pi) {
+    var seg = document.createElement('div');
+    seg.style.cssText = 'display:flex;flex-direction:column;flex:' + phase.keys.length + ';';
+
+    var lbl = document.createElement('div');
+    lbl.style.cssText = 'font-size:0.58rem;color:var(--muted);margin-bottom:3px;white-space:nowrap;';
+    lbl.textContent = phase.label;
+    seg.appendChild(lbl);
+
+    var track = document.createElement('div');
+    track.style.cssText = 'display:flex;gap:2px;';
+
+    phase.keys.forEach(function(key) {
+      var done =
+        key === '__schema__'   ? ['schema','strategy','done'].includes(journalSession.phase) :
+        key === '__strategy__' ? journalSession.phase === 'done' :
+        (journalSession.answers[key] && journalSession.answers[key] !== '');
+      var active =
+        key === journalSession.currentKey ||
+        (key === '__schema__'   && journalSession.phase === 'schema') ||
+        (key === '__strategy__' && journalSession.phase === 'strategy');
+
+      var d = document.createElement('div');
+      d.style.cssText = 'flex:1;height:4px;border-radius:2px;transition:background 0.3s;background:' +
+        (done ? 'var(--safe)' : active ? 'var(--accent2)' : 'rgba(255,255,255,0.08)');
+      track.appendChild(d);
+    });
+
+    seg.appendChild(track);
+    bar.appendChild(seg);
+
+    if (pi < phases.length - 1) {
+      var sp = document.createElement('div');
+      sp.style.cssText = 'width:8px;flex-shrink:0;';
+      bar.appendChild(sp);
+    }
+  });
+}
+
+function appendJournalAI(text) {
+  var log = document.getElementById('journal-chat-log');
+  if (!log) return;
+  var b = document.createElement('div');
+  b.style.cssText = 'display:flex;gap:0.6rem;align-items:flex-start;margin-bottom:0.9rem;animation:fadeIn 0.3s ease;';
+  b.innerHTML =
+    '<div style="width:28px;height:28px;border-radius:50%;background:rgba(126,201,160,0.15);border:1px solid rgba(126,201,160,0.3);display:flex;align-items:center;justify-content:center;font-size:0.72rem;flex-shrink:0;margin-top:2px;">📓</div>' +
+    '<div style="background:var(--card);border:1px solid rgba(126,201,160,0.15);border-radius:4px 14px 14px 14px;padding:0.85rem 1.1rem;flex:1;">' +
+      '<div style="color:var(--text);font-size:0.9rem;line-height:1.65;">' + text + '</div>' +
+    '</div>';
+  log.appendChild(b);
+  b.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+
+function appendJournalUser(text) {
+  var log = document.getElementById('journal-chat-log');
+  if (!log) return;
+  var b = document.createElement('div');
+  b.style.cssText = 'display:flex;justify-content:flex-end;margin-bottom:0.9rem;animation:fadeIn 0.3s ease;';
+  b.innerHTML =
+    '<div style="background:rgba(126,201,160,0.1);border:1px solid rgba(126,201,160,0.2);border-radius:14px 4px 14px 14px;padding:0.8rem 1.1rem;max-width:88%;">' +
+      '<div style="color:var(--text);font-size:0.9rem;line-height:1.6;">' + text + '</div>' +
+    '</div>';
+  log.appendChild(b);
+  b.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+
+function appendJournalTyping() {
+  var log = document.getElementById('journal-chat-log');
+  if (!log) return;
+  var b = document.createElement('div');
+  b.id = 'journal-typing';
+  b.style.cssText = 'display:flex;gap:0.6rem;align-items:center;margin-bottom:0.9rem;';
+  b.innerHTML =
+    '<div style="width:28px;height:28px;border-radius:50%;background:rgba(126,201,160,0.15);border:1px solid rgba(126,201,160,0.3);display:flex;align-items:center;justify-content:center;font-size:0.72rem;">📓</div>' +
+    '<div style="display:flex;gap:4px;padding:0.6rem 0.8rem;background:var(--card);border-radius:14px;">' +
+      '<div style="width:7px;height:7px;border-radius:50%;background:var(--safe);animation:bounce 1s infinite 0s;"></div>' +
+      '<div style="width:7px;height:7px;border-radius:50%;background:var(--safe);animation:bounce 1s infinite 0.15s;"></div>' +
+      '<div style="width:7px;height:7px;border-radius:50%;background:var(--safe);animation:bounce 1s infinite 0.3s;"></div>' +
+    '</div>';
+  log.appendChild(b);
+  b.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+
+function removeJournalTyping() {
+  var el = document.getElementById('journal-typing');
+  if (el) el.remove();
+}
+
+async function revealSchema() {
+  appendJournalTyping();
+  var a = journalSession.answers;
+  var schemaList = schemas.map(function(s) { return s.name + ': ' + s.desc; }).join('\n');
+
+  try {
+    var resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 600,
+        system: 'Sen bir schema terapistisin. Türkce yaz. YALNIZCA JSON dondur.',
+        messages: [{
+          role: 'user',
+          content: 'Danisanin anlattiklari:\n' +
+            'Olay: ' + (a.olay || '') + '\n' +
+            'Dusunce: ' + (a.dusunce || '') + '\n' +
+            'Duygu: ' + (a.duygu || '') + '\n' +
+            'Beden: ' + (a.beden || '') + '\n' +
+            'Davranis: ' + (a.davranis || '') + '\n\n' +
+            'Mevcut 18 schema:\n' + schemaList + '\n\n' +
+            'En guclu 1-2 schemay? tespit et. YALNIZCA JSON:\n' +
+            '{"schemalar":[{"isim":"Schema adi","baglanti":"2 empatik cumleyle danisanla konusuyor gibi baglantiyi acikla","iz":"Danisanin kendi sozlerinden yansitan bir ifade"}]}'
+        }]
+      })
+    });
+
+    var rawText = await resp.text();
+    var data;
+    try { data = JSON.parse(rawText); } catch(e) { throw new Error('JSON parse: ' + rawText.slice(0,80)); }
+    if (!resp.ok || !data.content) throw new Error('API error');
+    var raw = data.content.map(function(i) { return i.text || ''; }).join('');
+    var parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+    removeJournalTyping();
+
+    parsed.schemalar.forEach(function(s) {
+      var schemaObj = schemas.find(function(sc) { return sc.name === s.isim; });
+      var html =
+        '<div style="margin-bottom:0.3rem;">' +
+          '<div style="display:inline-flex;align-items:center;gap:0.5rem;' +
+            'background:rgba(167,139,202,0.12);border:1px solid rgba(167,139,202,0.3);' +
+            'border-radius:20px;padding:0.3rem 0.9rem;margin-bottom:0.6rem;">' +
+            '<span style="color:var(--accent2);font-size:0.65rem;">● ŞEMA</span>' +
+            '<span style="color:var(--accent2);font-family:\'Playfair Display\',serif;font-size:0.95rem;">' + s.isim + '</span>' +
+          '</div><br>' +
+          '<span style="color:var(--text);font-size:0.9rem;line-height:1.7;">' + s.baglanti + '</span>' +
+          (s.iz ? '<div style="border-left:2px solid rgba(167,139,202,0.3);padding:0.35rem 0.75rem;' +
+            'color:var(--accent2);font-size:0.82rem;font-style:italic;margin-top:0.5rem;">&ldquo;' + s.iz + '&rdquo;</div>' : '') +
+          (schemaObj ? '<div style="color:var(--safe);font-size:0.8rem;margin-top:0.5rem;line-height:1.5;">💚 ' + schemaObj.transform + '</div>' : '') +
+        '</div>';
+      appendJournalAI(html);
+    });
+
+    // Tespit edilen şemayı kaydet
+    if (parsed.schemalar.length > 0) {
+      var det = schemas.find(function(s) { return s.name === parsed.schemalar[0].isim; });
+      if (det) {
+        journalSession.schema = det;
+        activeJournalSchema = det;
+        scores[det.id] = Math.max(scores[det.id] || 0, 3);
+        if (!window.journalData) window.journalData = {};
+        if (!journalData[det.id]) journalData[det.id] = {};
+        Object.assign(journalData[det.id], a);
+        journalData[det.id].schema_baglantisi = parsed.schemalar.map(function(s) { return s.baglanti; }).join(' ');
+      }
+    }
+
+    journalSession.phase = 'strategy';
+    renderJournalProgress();
+    setTimeout(showStrategyInvite, 500);
+
+  } catch(e) {
+    removeJournalTyping();
+    appendJournalAI('Bir sorun oluştu. Lütfen tekrar deneyin.');
+    document.getElementById('journal-input-area').innerHTML =
+      '<div style="text-align:center;margin-top:0.5rem;">' +
+        '<button onclick="revealSchema()" style="background:transparent;border:1px solid rgba(201,126,126,0.4);' +
+          'color:var(--danger);padding:0.5rem 1.2rem;border-radius:20px;cursor:pointer;' +
+          'font-family:\'Lora\',serif;font-size:0.85rem;">↺ Tekrar dene</button>' +
+      '</div>';
+  }
+}
+
+function showStrategyInvite() {
+  journalSession.phase = 'done';
+  renderJournalProgress();
+  var schemaName = journalSession.schema ? journalSession.schema.name : '';
+  appendJournalAI(
+    '🧭 Şimdi bu deneyim üzerinde birlikte çalışalım. Hangi tekniği kullanmak istersin?'
+  );
+
+  // Günlük + şema analizini kaydet
+  saveSession({
+    type: 'journal',
+    date: new Date().toISOString(),
+    schema: schemaName,
+    answers: Object.assign({}, journalSession.answers)
+  });
+
+  document.getElementById('journal-input-area').innerHTML =
+    '<div style="display:flex;flex-direction:column;gap:0.6rem;margin-top:0.5rem;">' +
+      '<button onclick="showStrategySelection()" style="background:var(--accent2);border:none;color:#0f0e17;' +
+        'padding:0.8rem 1.5rem;border-radius:50px;cursor:pointer;font-family:\'Playfair Display\',serif;' +
+        'font-size:0.92rem;width:100%;">🧭 Değişim Stratejisi Seç</button>' +
+      '<div style="display:flex;gap:0.5rem;">' +
+        '<button onclick="showJournalSummary()" style="flex:1;background:transparent;' +
+          'border:1px solid rgba(255,255,255,0.12);color:var(--text);padding:0.65rem;' +
+          'border-radius:50px;cursor:pointer;font-family:\'Lora\',serif;font-size:0.82rem;">📋 Özeti Gör</button>' +
+        '<button onclick="showScreen(\'screen-welcome\')" style="flex:1;background:transparent;' +
+          'border:1px solid rgba(255,255,255,0.12);color:var(--text);padding:0.65rem;' +
+          'border-radius:50px;cursor:pointer;font-family:\'Lora\',serif;font-size:0.82rem;">🏠 Ana Sayfa</button>' +
+      '</div>' +
+    '</div>';
+}
+
+
+function showJournalSummary() {
+  const data = journalSession.answers || {};
+  const container = document.getElementById('journal-step-content');
+  document.getElementById('step-progress-bar').innerHTML = '';
+  document.getElementById('journal-schema-tabs').innerHTML = '';
+
+  const sections = [
+    { key: 'olay',     label: '🎯 Tetikleyici Olay',    color: 'var(--accent)' },
+    { key: 'dusunce',  label: '💭 Otomatik Düşünceler', color: 'var(--accent2)' },
+    { key: 'duygu',    label: '❤️ Duygular',            color: 'var(--danger)' },
+    { key: 'beden',    label: '🫀 Bedensel Hissiyat',   color: 'var(--accent3)' },
+    { key: 'davranis', label: '🏃 Davranış',            color: 'var(--accent)' }
+  ];
+
+  let summaryHTML = `
+    <div style="text-align:center;margin-bottom:1.5rem;">
+      <div style="font-size:1.8rem;margin-bottom:0.5rem;">📋</div>
+      <div style="font-family:'Playfair Display',serif;font-size:1.3rem;color:var(--accent);">Tetiklenme Özeti</div>
+      <div style="color:var(--muted);font-size:0.85rem;margin-top:0.3rem;">Psikologunuzla paylaşmak için kopyalayabilirsiniz</div>
+    </div>
+  `;
+
+  sections.forEach(sec => {
+    const content = data[sec.key];
+    if (!content || content === '-') return;
+    summaryHTML += `
+      <div class="summary-block">
+        <div class="summary-label" style="color:${sec.color};">${sec.label}</div>
+        <div class="summary-text">${content}</div>
+      </div>`;
+  });
+
+  summaryHTML += `
+    <div style="background:linear-gradient(135deg,rgba(167,139,202,0.1),rgba(126,184,201,0.07));border:1px solid rgba(167,139,202,0.2);border-radius:14px;padding:1.3rem;margin:1.2rem 0;text-align:center;">
+      <div style="font-size:1.3rem;margin-bottom:0.4rem;">🔄</div>
+      <div style="font-family:'Playfair Display',serif;color:var(--accent2);font-size:1rem;margin-bottom:0.4rem;">Şimdi ne yapmak istersiniz?</div>
+      <div style="color:var(--muted);font-size:0.82rem;margin-bottom:1rem;line-height:1.5;">Bu tetiklenme üzerinde bir değişim stratejisiyle çalışabilirsiniz.</div>
+      <button class="btn-step" onclick="showStrategySelection()" style="font-size:0.9rem;padding:0.8rem 1.8rem;">🧭 Değişim Stratejisi Seç</button>
+    </div>
+    <div class="nav-row">
+      <button class="btn-primary" onclick="copyFullJournal()">📋 Tümünü Kopyala</button>
+      <button class="btn-secondary" onclick="showScreen('screen-welcome')">🏠 Ana Sayfa</button>
+    </div>
+    <p id="copy-msg" style="text-align:center;color:var(--safe);margin-top:1rem;font-size:0.85rem;display:none;">✓ Kopyalandı!</p>
+  `;
+
+  container.innerHTML = summaryHTML;
+  window.scrollTo(0, 0);
+}
+
+// ── DEĞİŞİM STRATEJİLERİ ────────────────────────────────────────
+
+const STRATEGIES = {
+  bilissel: {
+    label: 'Bilişsel Stratejiler',
+    icon: '🧠',
+    color: 'var(--accent2)',
+    desc: 'Düşünce kalıplarını fark etmek ve sorgulamak için',
+    techniques: [
+      {
+        id: 'sokratik',
+        name: 'Sokratik Sorgulama',
+        icon: '❓',
+        desc: 'Otomatik düşünceleri sorularla derinlemesine keşfetme',
+        prompt: (olay, dusunce, schema) => `Sen bir şema terapisti olarak Sokratik sorgulama yöntemi uyguluyorsun.
+
+Danışanın durumu:
+- Tetikleyici olay: ${olay}
+- Otomatik düşünce: ${dusunce}
+- İlgili şema: ${schema}
+
+Sokratik sorgulama tekniğiyle, danışanı düşüncelerini sorgulamaya yönlendiren 4-5 aşamalı bir dizi soru oluştur. Her soru bir öncekinin üzerine inşa edilmeli, danışanı kendi cevabına götürmelidir. Sorular empatik ve yargılamayan bir tonda olmalı.
+
+YALNIZCA JSON döndür:
+{
+  "giris": "Kısa empatik giriş cümlesi",
+  "sorular": [
+    {"sira": 1, "soru": "...", "amac": "Bu sorunun amacı kısaca"},
+    ...
+  ],
+  "kapanis": "Süreci tamamlayan kısa bir not"
+}`
+      },
+      {
+        id: 'asagi_ok',
+        name: 'Aşağı Ok Yöntemi',
+        icon: '⬇️',
+        desc: 'Yüzeysel düşüncenin altındaki temel inancı keşfetme',
+        prompt: (olay, dusunce, schema) => `Sen bir şema terapisti olarak Aşağı Ok (Downward Arrow) tekniği uyguluyorsun.
+
+Danışanın durumu:
+- Tetikleyici olay: ${olay}
+- Otomatik düşünce: ${dusunce}
+- İlgili şema: ${schema}
+
+"Eğer bu doğruysa, bu senin için ne anlama gelir?" sorusunu tekrarlayan aşağı ok tekniğiyle, yüzeysel düşünceden şemanın özündeki temel inanca inen 5 adımlı bir zincir oluştur. Her adım bir öncekinin "en kötü anlamı"nı açmalı.
+
+YALNIZCA JSON döndür:
+{
+  "giris": "Kısa empatik giriş",
+  "zincir": [
+    {"adim": 1, "dusunce": "Başlangıç düşüncesi", "soru": "Eğer bu doğruysa..."},
+    {"adim": 2, "dusunce": "...", "soru": "..."},
+    {"adim": 3, "dusunce": "...", "soru": "..."},
+    {"adim": 4, "dusunce": "...", "soru": "..."},
+    {"adim": 5, "dusunce": "Temel inanç/şema özü", "soru": null}
+  ],
+  "temel_inanc": "Tespit edilen temel inanç",
+  "yansima": "Danışana sorulacak son yansıma sorusu"
+}`
+      },
+      {
+        id: 'kanit',
+        name: 'Kanıt — Karşı Kanıt',
+        icon: '⚖️',
+        desc: 'Düşünceyi destekleyen ve çürüten kanıtları tartmak',
+        prompt: (olay, dusunce, schema) => `Sen bir şema terapisti olarak Kanıt-Karşı Kanıt tekniği uyguluyorsun.
+
+Danışanın durumu:
+- Tetikleyici olay: ${olay}
+- Otomatik düşünce: ${dusunce}
+- İlgili şema: ${schema}
+
+Bu düşünceyi destekleyen ve çürüten olası kanıtları listele. Ardından dengeli bir alternatif düşünce öner.
+
+YALNIZCA JSON döndür:
+{
+  "giris": "Kısa empatik giriş",
+  "dusunce": "${dusunce}",
+  "destekleyen_kanitlar": ["...", "...", "..."],
+  "curutucu_kanitlar": ["...", "...", "..."],
+  "denge_sorusu": "Tüm kanıtlara bakınca aklınıza gelen soru",
+  "alternatif_dusunce": "Daha dengeli ve gerçekçi alternatif düşünce",
+  "pratik_egzersiz": "Danışanın kendi kanıtlarını bulması için pratik bir ödev"
+}`
+      },
+      {
+        id: 'kar_zarar',
+        name: 'Kar — Zarar Analizi',
+        icon: '📊',
+        desc: 'Şema kalıbını sürdürmenin artı ve eksileri',
+        prompt: (olay, dusunce, schema) => `Sen bir şema terapisti olarak Kar-Zarar Analizi tekniği uyguluyorsun.
+
+Danışanın durumu:
+- Tetikleyici olay: ${olay}
+- İlgili şema: ${schema}
+
+"${schema}" şemasını sürdürmenin kısa ve uzun vadeli kar ve zararlarını analiz et.
+
+YALNIZCA JSON döndür:
+{
+  "giris": "Kısa empatik giriş",
+  "kisa_vade": {
+    "karlar": ["...", "..."],
+    "zararlar": ["...", "..."]
+  },
+  "uzun_vade": {
+    "karlar": ["...", "..."],
+    "zararlar": ["...", "..."]
+  },
+  "degisimin_karlari": ["Değişim olursa neler kazanılır", "..."],
+  "kritik_soru": "Danışanın içselleştirmesi için kritik soru",
+  "motivasyon_cumlesi": "Değişim motivasyonunu artıracak kısa cümle"
+}`
+      },
+      {
+        id: 'pasta',
+        name: 'Pasta Grafiği Tekniği',
+        icon: '🥧',
+        desc: 'Sorumluluğu daha gerçekçi paylaştırmak için',
+        prompt: (olay, dusunce, schema) => `Sen bir şema terapisti olarak Pasta Grafiği (Pie Chart) tekniği uyguluyorsun.
+
+Danışanın durumu:
+- Tetikleyici olay: ${olay}
+- Otomatik düşünce: ${dusunce}
+- İlgili şema: ${schema}
+
+Danışanın olayda tüm sorumluluğu kendine yükleme eğilimini ele al. Olaya katkıda bulunan tüm faktörleri listele ve gerçekçi yüzdeler ata.
+
+YALNIZCA JSON döndür:
+{
+  "giris": "Kısa empatik giriş",
+  "ilk_yorum": "Danışanın kendine yüklediği sorumluluk tahmini",
+  "faktorler": [
+    {"faktor": "Danışanın rolü", "yuzde": 25, "aciklama": "..."},
+    {"faktor": "Diğer kişi/faktör", "yuzde": 30, "aciklama": "..."},
+    {"faktor": "Durum/bağlam", "yuzde": 25, "aciklama": "..."},
+    {"faktor": "Geçmiş deneyimler/şema", "yuzde": 20, "aciklama": "..."}
+  ],
+  "yansima": "Bu dağılıma bakınca ne fark ediyorsunuz?",
+  "ozgurlestirici_cumle": "Danışana özgürleştirici bir bakış açısı sunan cümle"
+}`
+      }
+    ]
+  },
+  duygusal: {
+    label: 'Duygusal Değişim',
+    icon: '💜',
+    color: 'var(--danger)',
+    desc: 'Duygusal deneyimi dönüştürmek için imgelem ve diyalog',
+    techniques: [
+      {
+        id: 'imgeleme',
+        name: 'İmgeleme ile Yeniden Senaryolaştırma',
+        icon: '🎬',
+        desc: 'Acı verici anıyı güvenli bir şekilde yeniden yazmak',
+        prompt: (olay, dusunce, schema) => `Sen bir şema terapisti olarak İmgeleme ile Yeniden Senaryolaştırma (Imagery Rescripting) tekniği uyguluyorsun.
+
+Danışanın durumu:
+- Tetikleyici olay: ${olay}
+- Otomatik düşünce: ${dusunce}
+- İlgili şema: ${schema}
+
+Danışanı adım adım yönlendirecek bir imgeleme egzersizi oluştur. Önce mevcut anıya girilecek, ardından ihtiyaç duyulan şey karşılanacak şekilde yeniden yazılacak.
+
+YALNIZCA JSON döndür:
+{
+  "giris": "Güvenli alan oluşturmak için empatik giriş",
+  "hazirlik": "Nefes ve beden farkındalığı için kısa hazırlık talimatı",
+  "adimlar": [
+    {"adim": 1, "baslik": "Sahneye Giriş", "yonerge": "..."},
+    {"adim": 2, "baslik": "Duyguya Temas", "yonerge": "..."},
+    {"adim": 3, "baslik": "İhtiyacı Fark Et", "yonerge": "..."},
+    {"adim": 4, "baslik": "Yeniden Yaz", "yonerge": "..."},
+    {"adim": 5, "baslik": "Güvenli Alana Dön", "yonerge": "..."}
+  ],
+  "kapanis_sorusu": "Egzersiz sonrası farkındalık sorusu",
+  "not": "Terapist için önemli bir uygulama notu"
+}`
+      },
+      {
+        id: 'sandalye',
+        name: 'Sandalye Çalışması',
+        icon: '🪑',
+        desc: 'Şema sesi ile sağlıklı yetişkin arasında diyalog',
+        prompt: (olay, dusunce, schema) => `Sen bir şema terapisti olarak İki Sandalye (Empty Chair / Two-Chair) tekniği uyguluyorsun.
+
+Danışanın durumu:
+- Tetikleyici olay: ${olay}
+- Otomatik düşünce: ${dusunce}
+- İlgili şema: ${schema}
+
+Bu tekniği adım adım yönlendir: Bir sandalyede şema sesi (eleştiren, korkutan iç ses), diğerinde sağlıklı yetişkin konuşacak. Terapist rehberliğinde yapılacak bir senaryo oluştur.
+
+YALNIZCA JSON döndür:
+{
+  "giris": "Tekniği tanıtan empatik giriş",
+  "kurulum": "İki sandalyenin nasıl kurulacağı ve neden",
+  "diyalog": [
+    {"sandalye": "Şema Sesi", "renk": "danger", "ifade": "Şemanın söyleyeceği şey..."},
+    {"sandalye": "Terapist", "renk": "accent3", "ifade": "Terapistin sorusu/yönlendirmesi..."},
+    {"sandalye": "Sağlıklı Yetişkin", "renk": "safe", "ifade": "Sağlıklı yanıt..."},
+    {"sandalye": "Şema Sesi", "renk": "danger", "ifade": "..."},
+    {"sandalye": "Terapist", "renk": "accent3", "ifade": "..."},
+    {"sandalye": "Sağlıklı Yetişkin", "renk": "safe", "ifade": "..."}
+  ],
+  "kapanis": "Egzersizi tamamlayan entegrasyon sorusu",
+  "ev_odevi": "Seans sonrası için pratik bir uygulama önerisi"
+}`
+      }
+    ]
+  },
+  davranisci: {
+    label: 'Davranışçı Stratejiler',
+    icon: '🏃',
+    color: 'var(--accent3)',
+    desc: 'Kaçınma ve güvenlik davranışlarını kırmak için',
+    techniques: [
+      {
+        id: 'maruz_birakma',
+        name: 'Maruz Bırakma',
+        icon: '🎯',
+        desc: 'Kaçınılan durumlarla kademeli yüzleşme planı',
+        prompt: (olay, dusunce, schema) => `Sen bir şema terapisti olarak Maruz Bırakma (Exposure) tekniği uyguluyorsun.
+
+Danışanın durumu:
+- Tetikleyici olay: ${olay}
+- İlgili şema: ${schema}
+
+Bu şemanın tetiklendiği durumlara yönelik, en az kaygı verenden en çoka doğru hiyerarşik bir maruz bırakma planı oluştur.
+
+YALNIZCA JSON döndür:
+{
+  "giris": "Tekniği açıklayan empatik giriş",
+  "mantik": "Kaçınmanın şemayı nasıl beslediği — kısa açıklama",
+  "hiyerarsik_plan": [
+    {"adim": 1, "durum": "En az kaygı veren durum", "kaygi_puani": 20, "strateji": "Bu adımda kullanılacak strateji"},
+    {"adim": 2, "durum": "...", "kaygi_puani": 35, "strateji": "..."},
+    {"adim": 3, "durum": "...", "kaygi_puani": 50, "strateji": "..."},
+    {"adim": 4, "durum": "...", "kaygi_puani": 65, "strateji": "..."},
+    {"adim": 5, "durum": "En zorlu durum", "kaygi_puani": 80, "strateji": "..."}
+  ],
+  "bas_etme_araclari": ["Kullanılabilecek baş etme stratejisi", "..."],
+  "ilk_adim": "Bu hafta atılabilecek en küçük ilk adım"
+}`
+      },
+      {
+        id: 'sistematik_duyarsizlastirma',
+        name: 'Sistematik Duyarsızlaştırma',
+        icon: '🌊',
+        desc: 'Gevşeme ile kaygı yaratan durumları birleştirme',
+        prompt: (olay, dusunce, schema) => `Sen bir şema terapisti olarak Sistematik Duyarsızlaştırma tekniği uyguluyorsun.
+
+Danışanın durumu:
+- Tetikleyici olay: ${olay}
+- İlgili şema: ${schema}
+
+Gevşeme tepkisiyle birleştirilmiş kademeli bir duyarsızlaştırma programı oluştur.
+
+YALNIZCA JSON döndür:
+{
+  "giris": "Tekniği açıklayan empatik giriş",
+  "gevseme_egzersizi": "Kısa kas gevşetme veya nefes egzersizi tarifi",
+  "duyarlilik_hiyerarsisi": [
+    {"seviye": 1, "senaryo": "Düşük yoğunluklu senaryo", "imge": "Bunu hayal ederken zihinsel görüntü", "kaygi": 15},
+    {"seviye": 2, "senaryo": "...", "imge": "...", "kaygi": 30},
+    {"seviye": 3, "senaryo": "...", "imge": "...", "kaygi": 45},
+    {"seviye": 4, "senaryo": "...", "imge": "...", "kaygi": 60},
+    {"seviye": 5, "senaryo": "En yüksek yoğunluklu senaryo", "imge": "...", "kaygi": 75}
+  ],
+  "uygulama_protokolu": "Her seviyede ne kadar süre kalınacağı ve nasıl ilerleneceği",
+  "basari_kriteri": "Bir sonraki seviyeye geçiş için kriter"
+}`
+      },
+      {
+        id: 'davranissal_deney',
+        name: 'Davranışsal Deney',
+        icon: '🔬',
+        desc: 'Şema inançlarını gerçek yaşamda test etmek',
+        prompt: (olay, dusunce, schema) => `Sen bir şema terapisti olarak Davranışsal Deney tekniği uyguluyorsun.
+
+Danışanın durumu:
+- Tetikleyici olay: ${olay}
+- Otomatik düşünce: ${dusunce}
+- İlgili şema: ${schema}
+
+Bu düşünceyi gerçek yaşamda test edecek somut bir davranışsal deney tasarla.
+
+YALNIZCA JSON döndür:
+{
+  "giris": "Tekniği açıklayan empatik giriş",
+  "test_edilecek_inanc": "Test edilecek inanç/tahmin",
+  "deney_tasarimi": {
+    "ne_yapilacak": "Deneyin adımları",
+    "ne_zaman": "Zaman çerçevesi",
+    "nerede": "Ortam/bağlam",
+    "nasil_olcunecek": "Sonuç nasıl değerlendirilecek"
+  },
+  "beklenti": "Şemanın öngördüğü sonuç",
+  "alternatif_beklenti": "Daha gerçekçi alternatif sonuç",
+  "sonuc_sorulari": ["Deneyin ardından sorulacak soru 1", "Soru 2"],
+  "not": "Terapist için önemli bir uygulama notu"
+}`
+      }
+    ]
+  }
+};
+
+function showStrategySelection() {
+  const container = document.getElementById('journal-step-content');
+  const data = journalData[activeJournalSchema.id] || {};
+
+  let html = `
+    <div style="text-align:center;margin-bottom:2rem;">
+      <div style="font-size:1.8rem;margin-bottom:0.5rem;">🧭</div>
+      <div style="font-family:'Playfair Display',serif;font-size:1.4rem;color:var(--accent);margin-bottom:0.4rem;">Değişim Stratejisi</div>
+      <div style="color:var(--muted);font-size:0.88rem;line-height:1.6;max-width:440px;margin:0 auto;">Bu tetiklenme üzerinde hangi yaklaşımla çalışmak istersiniz?</div>
+    </div>
+  `;
+
+  Object.entries(STRATEGIES).forEach(([key, cat]) => {
+    html += `
+      <div style="margin-bottom:1.2rem;">
+        <div style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;color:${cat.color};margin-bottom:0.6rem;display:flex;align-items:center;gap:0.4rem;">
+          <span>${cat.icon}</span> ${cat.label}
+        </div>
+        <div style="color:var(--muted);font-size:0.8rem;margin-bottom:0.7rem;font-style:italic;">${cat.desc}</div>
+        <div style="display:grid;gap:0.5rem;">
+    `;
+    cat.techniques.forEach(tech => {
+      var locked = !isPremium();
+      html += `
+        <div onclick="${locked ? "showPaywall('Tüm strateji çalışmaları premium özelliktir.')" : "runStrategy('"+key+"','"+tech.id+"')"}"
+          style="background:var(--card);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:1rem 1.2rem;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:0.9rem;${locked ? 'opacity:0.55;' : ''}"
+          onmouseover="this.style.borderColor='${cat.color}';this.style.transform='translateX(4px)'"
+          onmouseout="this.style.borderColor='rgba(255,255,255,0.07)';this.style.transform='translateX(0)'">
+          <span style="font-size:1.3rem;">${tech.icon}</span>
+          <div>
+            <div style="font-family:'Playfair Display',serif;font-size:0.95rem;color:var(--text);margin-bottom:0.2rem;">${tech.name}</div>
+            <div style="color:var(--muted);font-size:0.78rem;">${tech.desc}</div>
+          </div>
+          <span style="margin-left:auto;color:var(--muted);font-size:0.8rem;">${locked ? '🔒' : '→'}</span>
+        </div>
+      `;
+    });
+    html += `</div></div>`;
+  });
+
+  html += `
+    <div style="text-align:center;margin-top:1rem;">
+      <button class="btn-secondary" onclick="showJournalSummary()">← Özete Dön</button>
+    </div>
+  `;
+
+  container.innerHTML = html;
+  document.getElementById('step-progress-bar').innerHTML = '';
+  document.getElementById('journal-schema-tabs').innerHTML = '';
+  window.scrollTo(0,0);
+}
+
+// ── KONUŞMA TABANLI STRATEJİ SİSTEMİ ───────────────────────────
+let strategySession = {
+  categoryKey: null, techniqueId: null,
+  messages: [], qaLog: [], isFinished: false
+};
+
+function getSystemPrompt(technique, olay, dusunce, duygular, schema) {
+  const descs = {
+    sokratik: 'Sokratik Sorgulama uyguluyorsun. Her seferinde YALNIZCA BİR soru sor. Düşüncenin geçerliliğini, kanıtları, alternatif bakışları araştır. 5-7 soru sonra içgörüyle bitir.',
+    asagi_ok: 'Asagi Ok tekniği uyguluyorsun. Her seferinde YALNIZCA BİR soru sor: bu dogru olsa ne anlama gelir? 4-5 adim sonra temel inancı isaret et ve kapat.',
+    kanit: 'Kanit-Karsi Kanit uyguluyorsun. Önce destekleyen kanıtları sor, sonra çürüten kanıtları sor, sonra dengeli bakisa ulastir. Her seferinde YALNIZCA BİR soru. 6-7 adimda tamamla.',
+    kar_zarar: 'Kar-Zarar Analizi uyguluyorsun. Sirayla kısa vadeli karlar, kısa vadeli zararlar, uzun vadeli karlar, uzun vadeli zararlar, degisimin kazanimlari sor. Her seferinde YALNIZCA BİR alan. 6-8 adimda tamamla.',
+    pasta: 'Pasta Grafigi uyguluyorsun. Önce sorumluluk yüzdesini sor, sonra diger faktörleri kesfet. Her seferinde YALNIZCA BİR soru. 5-6 adimda bitir.',
+    imgeleme: 'Imgeleme ile Yeniden Senaryolastirma uyguluyorsun. Danisan ekrana bakarak yazarak seni takip ediyor — asla "gözlerini kapat" deme, bunun yerine "dikkatini ver", "zihninde canlandir", "o ana odaklan", "hisset" gibi yönergeler kullan. Güvenli alan, sahneye giris, duyguya temas, ihtiyac, yeniden yazma, geri donus sirasiyla. Her adimda YALNIZCA BİR yönerge. 6-7 adimda tamamla.',
+    sandalye: 'Iki Sandalye calisması uyguluyorsun. Danisan ekrana bakarak yazarak seni takip ediyor — asla "gözlerini kapat" deme. Önce ic eleştiren sesin ne söyledigini sor, sonra saglikli yetiskin sesiyle yanitlatir. 3-4 tur diyalog. Her seferinde YALNIZCA BİR yönerge. 6-8 adimda tamamla.',
+    maruz_birakma: 'Maruz Birakma hiyerarsisi kuruyorsun. En kacinilan durumdan basla, daha az kaygı verene in. Her seferinde YALNIZCA BİR soru. 5-7 adimda tamamla.',
+    sistematik_duyarsizlastirma: 'Sistematik Duyarsizlastirma uyguluyorsun. Danisan ekrana bakarak yazarak seni takip ediyor — asla "gözlerini kapat" deme, bunun yerine "dikkatini nefesine ver", "zihninde canlandir", "o duyguya odaklan" gibi yönergeler kullan. Önce kisa nefes egzersizi yaptir, sonra hiyerarsiyi olustur. Her adimda YALNIZCA BİR yönerge. 6-8 adimda tamamla.',
+    davranissal_deney: 'Davranissal Deney tasarlıyorsunuz. Inanci netlestir, deneyi planla, bekleniye belirle, kriter kur. Her seferinde YALNIZCA BİR soru. 5-6 adimda tamamla.'
+  };
+  const techDesc = descs[technique.id] || 'Secilen teknigi uyguluyorsun.';
+  const lines = [
+    'Sen deneyimli bir schema terapistisisin. ' + techDesc,
+    '',
+    'Danisanin paylastigi deneyim:',
+    '- Yasanan olay: ' + (olay || '(belirtilmedi)'),
+    '- Otomatik dusunce: ' + (dusunce || '(belirtilmedi)'),
+    '- Duygular: ' + (duygular || '(belirtilmedi)'),
+    '',
+    'KURALLAR:',
+    '- Her mesajda YALNIZCA bir soru veya kisa bir yönerge yaz. Asla birden fazla soru sorma.',
+    '- Danisanin cevabini dikkate alarak bir sonraki soruyu kisisellistir.',
+    '- Empatik, sicak ama sade bir dil kullan.',
+    '- Schema etiketleri kullanma — dogrudan deneyim uzerinden calis.',
+    '- Tekrar ya da özet cumleler yazma — dogrudan soruya gec.',
+    '- Konusma bittiyse (5-8 tur sonra) son mesajinin basina [BITIS] yaz ve tek cumlelik kapanis icgorüsü ekle.',
+    '- Türkce yaz.'
+  ];
+  return lines.join('\n');
+}
+
+async function runStrategy(categoryKey, techniqueId) {
+  const category = STRATEGIES[categoryKey];
+  const technique = category.techniques.find(t => t.id === techniqueId);
+
+  // Veriyi journalSession.answers'tan al (yeni sistem), yoksa journalData'dan
+  const answers = (journalSession && journalSession.answers) || {};
+  const sid = (activeJournalSchema && activeJournalSchema.id) || (journalSession && journalSession.schema && journalSession.schema.id) || 'genel';
+  const jData = journalData[sid] || {};
+
+  const olay     = answers.olay     || jData['olay']     || '';
+  const dusunce  = answers.dusunce  || jData['dusunce']  || '';
+  const schema   = (journalSession && journalSession.schema && journalSession.schema.name) || (activeJournalSchema && activeJournalSchema.name) || '';
+
+  // Duygu: artık string, eski sistemde obje olabilir
+  let duygular = '';
+  if (typeof answers.duygu === 'string') {
+    duygular = answers.duygu;
+  } else if (jData['duygu']) {
+    const d = jData['duygu'];
+    if (typeof d === 'string') duygular = d;
+    else duygular = Object.keys(d).filter(k => !k.startsWith('_') && d[k]).join(', ');
+  }
+
+  strategySession = {
+    categoryKey, techniqueId, technique, category,
+    olay, dusunce, duygular, schema,
+    messages: [], qaLog: [], isFinished: false,
+    systemPrompt: getSystemPrompt(technique, olay, dusunce, duygular, schema)
+  };
+
+  renderConversationUI();
+  await sendStrategyMessage(null);
+}
+
+function renderConversationUI() {
+  const { technique, category } = strategySession;
+  const container = document.getElementById("journal-step-content");
+  document.getElementById("step-progress-bar").innerHTML = "";
+  document.getElementById("journal-schema-tabs").innerHTML = "";
+
+  container.innerHTML = `
+    <div style="display:flex;align-items:center;gap:0.7rem;margin-bottom:1.5rem;">
+      <button onclick="confirmExitStrategy()" class="btn-ghost">← Geri</button>
+      <div style="flex:1;text-align:center;">
+        <span style="font-size:1.2rem;">${technique.icon}</span>
+        <span style="font-family:'Playfair Display',serif;font-size:1rem;color:${category.color};margin-left:0.4rem;">${technique.name}</span>
+      </div>
+    </div>
+    <div id="conversation-log" style="margin-bottom:1.2rem;"></div>
+    <div id="input-area">
+      <div class="ai-analysis-box" style="border-color:rgba(167,139,202,0.2);padding:1rem;">
+        <div class="ai-loading">
+          <div class="ai-spinner"></div>
+          <span style="font-size:0.88rem;">Terapist hazırlanıyor...</span>
+        </div>
+      </div>
+    </div>
+  `;
+  window.scrollTo(0,0);
+}
+
+async function sendStrategyMessage(userText) {
+  if (userText !== null) {
+    strategySession.messages.push({ role: "user", content: userText });
+    const lastQ = strategySession.qaLog[strategySession.qaLog.length - 1];
+    if (lastQ && !lastQ.cevap) lastQ.cevap = userText;
+    appendUserBubble(userText);
+  } else {
+    // İlk çağrı — AI'yı başlat
+    strategySession.messages.push({ role: "user", content: "Lütfen çalışmaya başla." });
+  }
+  showTypingIndicator();
+  try {
+    const reqBody = {
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 400,
+      system: String(strategySession.systemPrompt || ''),
+      messages: strategySession.messages.map(function(m) {
+        return { role: String(m.role), content: String(m.content) };
+      })
+    };
+
+    const resp = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "anthropic-version": "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true"
+      },
+      body: JSON.stringify(reqBody)
+    });
+
+    const rawText = await resp.text();
+    let data;
+    try { data = JSON.parse(rawText); }
+    catch(e) { throw new Error('JSON parse hatası: ' + rawText.slice(0, 120)); }
+
+    if (!resp.ok || !data.content) {
+      throw new Error(((data.error && data.error.message) || data.type || JSON.stringify(data).slice(0,120)));
+    }
+
+    const aiText = data.content.map(i => i.text || "").join("").trim();
+    removeTypingIndicator();
+    strategySession.messages.push({ role: "assistant", content: aiText });
+    const isFinished = aiText.includes("[BITIS]");
+    const displayText = aiText.replace("[BITIS]", "").trim();
+    appendAIBubble(displayText, isFinished);
+    strategySession.qaLog.push({ soru: displayText, cevap: null });
+    if (isFinished) { strategySession.isFinished = true; showFinishButtons(); }
+    else { showInputBox(); }
+  } catch(err) {
+    console.error('Strategy API error:', (err && err.message) || err);
+    removeTypingIndicator();
+    appendErrorNote('Hata: ' + ((err && err.message) || 'Bilinmeyen hata'));
+    showInputBox();
+  }
+}
+
+function appendAIBubble(text, isClosing) {
+  const log = document.getElementById("conversation-log");
+  const b = document.createElement("div");
+  b.style.cssText = "display:flex;gap:0.6rem;align-items:flex-start;margin-bottom:1rem;animation:fadeIn 0.3s ease;";
+  b.innerHTML = `<div style="width:30px;height:30px;border-radius:50%;background:rgba(167,139,202,0.15);border:1px solid rgba(167,139,202,0.3);display:flex;align-items:center;justify-content:center;font-size:0.75rem;flex-shrink:0;margin-top:2px;">🌿</div>
+    <div style="background:var(--card);border:1px solid ${isClosing?"rgba(126,201,160,0.3)":"rgba(167,139,202,0.15)"};border-radius:4px 14px 14px 14px;padding:0.9rem 1.1rem;flex:1;">
+      <div style="color:var(--text);font-size:0.9rem;line-height:1.7;">${text}</div>
+    </div>`;
+  log.appendChild(b);
+  b.scrollIntoView({ behavior:"smooth", block:"end" });
+}
+
+function appendUserBubble(text) {
+  const log = document.getElementById("conversation-log");
+  const b = document.createElement("div");
+  b.style.cssText = "display:flex;justify-content:flex-end;margin-bottom:1rem;animation:fadeIn 0.3s ease;";
+  b.innerHTML = `<div style="background:rgba(167,139,202,0.12);border:1px solid rgba(167,139,202,0.25);border-radius:14px 4px 14px 14px;padding:0.8rem 1.1rem;max-width:85%;"><div style="color:var(--text);font-size:0.9rem;line-height:1.6;">${text}</div></div>`;
+  log.appendChild(b);
+  b.scrollIntoView({ behavior:"smooth", block:"end" });
+}
+
+function showTypingIndicator() {
+  const a = document.getElementById("input-area");
+  a.innerHTML = `<div style="display:flex;gap:0.6rem;align-items:center;padding:0.5rem 0;">
+    <div style="width:30px;height:30px;border-radius:50%;background:rgba(167,139,202,0.15);border:1px solid rgba(167,139,202,0.3);display:flex;align-items:center;justify-content:center;font-size:0.75rem;">🌿</div>
+    <div style="display:flex;gap:4px;padding:0.6rem 0.8rem;background:var(--card);border-radius:14px;">
+      <div style="width:7px;height:7px;border-radius:50%;background:var(--accent2);animation:bounce 1s infinite 0s;"></div>
+      <div style="width:7px;height:7px;border-radius:50%;background:var(--accent2);animation:bounce 1s infinite 0.15s;"></div>
+      <div style="width:7px;height:7px;border-radius:50%;background:var(--accent2);animation:bounce 1s infinite 0.3s;"></div>
+    </div></div>`;
+}
+
+function removeTypingIndicator() {
+  const a = document.getElementById("input-area");
+  if (a) a.innerHTML = "";
+}
+
+function showInputBox() {
+  const a = document.getElementById("input-area");
+  a.innerHTML = `<div style="background:var(--card);border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:0.9rem;display:flex;gap:0.7rem;align-items:flex-end;">
+    <textarea id="strategy-input" placeholder="Buraya yazın..." style="flex:1;min-height:60px;max-height:160px;resize:none;border:none;background:transparent;color:var(--text);font-family:'Lora',serif;font-size:0.9rem;line-height:1.6;outline:none;" onkeydown="handleStrategyKey(event)"></textarea>
+    <button onclick="submitStrategyAnswer()" style="background:var(--accent2);border:none;color:#0f0e17;width:38px;height:38px;border-radius:50%;cursor:pointer;font-size:1rem;flex-shrink:0;">↑</button>
+  </div>
+  <div style="text-align:center;margin-top:0.5rem;">
+    <button onclick="confirmExitStrategy()" style="background:transparent;border:none;color:var(--muted);font-size:0.75rem;cursor:pointer;font-family:'Lora',serif;">Çalışmayı bitir →</button>
+  </div>`;
+  setTimeout(() => document.getElementById("strategy-input") && document.getElementById("strategy-input").focus(), 100);
+}
+
+function handleStrategyKey(e) {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submitStrategyAnswer(); }
+}
+
+function submitStrategyAnswer() {
+  const input = document.getElementById("strategy-input");
+  if (!input) return;
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = "";
+  sendStrategyMessage(text);
+}
+
+function appendErrorNote(msg) {
+  const log = document.getElementById("conversation-log");
+  const n = document.createElement("div");
+  n.style.cssText = "text-align:center;padding:0.7rem;margin-bottom:0.5rem;";
+  n.innerHTML = `<div style="color:var(--danger);font-size:0.82rem;margin-bottom:0.5rem;">${msg || 'Bağlantı hatası oluştu.'}</div>
+    <button onclick="retrySendStrategy()" style="background:transparent;border:1px solid rgba(201,126,126,0.4);color:var(--danger);padding:0.4rem 1rem;border-radius:20px;cursor:pointer;font-family:'Lora',serif;font-size:0.8rem;">↺ Tekrar dene</button>`;
+  log.appendChild(n);
+}
+
+function retrySendStrategy() {
+  // Son user mesajını sil ve tekrar gönder
+  const lastMsg = strategySession.messages[strategySession.messages.length - 1];
+  if ((lastMsg && lastMsg.role) === 'user') {
+    strategySession.messages.pop();
+    const lastQ = strategySession.qaLog[strategySession.qaLog.length - 1];
+    if (lastQ) strategySession.qaLog.pop();
+    // Hata notunu kaldır
+    document.getElementById('conversation-log').lastChild && document.getElementById('conversation-log').lastChild.remove();
+    sendStrategyMessage(lastMsg.content);
+  } else {
+    sendStrategyMessage(null);
+  }
+}
+
+function showFinishButtons() {
+  const a = document.getElementById("input-area");
+  a.innerHTML = `<div style="background:rgba(126,201,160,0.07);border:1px solid rgba(126,201,160,0.2);border-radius:14px;padding:1.2rem;text-align:center;margin-top:0.5rem;">
+    <div style="font-size:1.2rem;margin-bottom:0.4rem;">🌱</div>
+    <div style="font-family:'Playfair Display',serif;color:var(--safe);font-size:0.95rem;margin-bottom:0.3rem;">Çalışma tamamlandı</div>
+    <div style="color:var(--muted);font-size:0.82rem;margin-bottom:1rem;">Bu oturumu psikologunuzla paylaşabilirsiniz.</div>
+    <div style="display:flex;gap:0.6rem;flex-wrap:wrap;justify-content:center;">
+      <button onclick="showStrategyReport()" style="background:var(--safe);border:none;color:#0f0e17;padding:0.7rem 1.4rem;border-radius:50px;cursor:pointer;font-family:'Playfair Display',serif;font-size:0.88rem;">📋 Raporu Gör</button>
+      <button onclick="showStrategySelection()" style="background:transparent;border:1px solid rgba(255,255,255,0.15);color:var(--text);padding:0.7rem 1.2rem;border-radius:50px;cursor:pointer;font-family:'Lora',serif;font-size:0.85rem;">Başka Strateji</button>
+    </div></div>`;
+  a.scrollIntoView({ behavior:"smooth", block:"end" });
+}
+
+function confirmExitStrategy() {
+  if (strategySession.qaLog.length > 0) showStrategyReport();
+  else showStrategySelection();
+}
+
+function showStrategyReport() {
+  const { technique, category, schema, olay, dusunce, duygular, qaLog } = strategySession;
+  const container = document.getElementById("journal-step-content");
+  const now = new Date().toLocaleDateString("tr-TR", { day:"numeric", month:"long", year:"numeric" });
+
+  // Strateji sohbetini kaydet
+  saveSession({
+    type: 'strategy',
+    date: new Date().toISOString(),
+    technique: technique.name,
+    olay, dusunce, duygular,
+    qa: qaLog.filter(q => q.cevap).map(q => ({ soru: q.soru, cevap: q.cevap }))
+  });
+
+    const sep = '-'.repeat(40);
+  let reportParts = ['STRATEJI CALISMA RAPORU', sep,
+    'Tarih: ' + now, 'Schema: ' + schema, 'Teknik: ' + technique.name, '',
+    'BAGLAM', 'Olay: ' + (olay||'-'), 'Dusunce: ' + (dusunce||'-'), 'Duygular: ' + (duygular||'-'), '',
+    'SORU-CEVAP', sep];
+  qaLog.forEach(qa => { if (qa.cevap) { reportParts.push('Terapist: ' + qa.soru); reportParts.push('Danisan: ' + qa.cevap); reportParts.push(''); } });
+  let reportText = reportParts.join('\n');
+
+  let html = `
+    <div style="text-align:center;margin-bottom:1.5rem;">
+      <div style="font-size:1.8rem;margin-bottom:0.4rem;">📋</div>
+      <div style="font-family:'Playfair Display',serif;font-size:1.3rem;color:var(--safe);">Çalışma Raporu</div>
+      <div style="color:var(--muted);font-size:0.82rem;margin-top:0.3rem;">${technique.name} — ${now}</div>
+    </div>
+    <div style="background:var(--card);border:1px solid rgba(255,255,255,0.07);border-radius:14px;padding:1.2rem;margin-bottom:1rem;">
+      <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);margin-bottom:0.7rem;">Bağlam</div>
+      <div style="color:var(--muted);font-size:0.82rem;line-height:1.7;">
+        <span style="color:var(--accent);">Olay:</span> ${olay||"-"}<br>
+        <span style="color:var(--accent2);">Düşünce:</span> ${dusunce||"-"}<br>
+        <span style="color:var(--danger);">Duygular:</span> ${duygular||"-"}
+      </div>
+    </div>
+    <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);margin-bottom:0.7rem;">Soru — Cevap</div>
+  `;
+
+  qaLog.forEach(qa => {
+    if (!qa.cevap) return;
+    html += `<div style="margin-bottom:1rem;">
+      <div style="display:flex;gap:0.5rem;align-items:flex-start;margin-bottom:0.4rem;">
+        <div style="width:22px;height:22px;border-radius:50%;background:rgba(167,139,202,0.15);border:1px solid rgba(167,139,202,0.3);display:flex;align-items:center;justify-content:center;font-size:0.65rem;flex-shrink:0;">🌿</div>
+        <div style="background:var(--card);border:1px solid rgba(167,139,202,0.15);border-radius:4px 12px 12px 12px;padding:0.7rem 1rem;font-size:0.87rem;color:var(--text);line-height:1.6;flex:1;">${qa.soru}</div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;">
+        <div style="background:rgba(167,139,202,0.1);border:1px solid rgba(167,139,202,0.2);border-radius:12px 4px 12px 12px;padding:0.7rem 1rem;max-width:85%;font-size:0.87rem;color:var(--text);line-height:1.6;">${qa.cevap}</div>
+      </div>
+    </div>`;
+  });
+
+  html += `<div style="display:flex;gap:0.6rem;flex-wrap:wrap;justify-content:center;margin-top:1.5rem;">
+    <button onclick="copyStrategyReport()" style="background:var(--safe);border:none;color:#0f0e17;padding:0.7rem 1.4rem;border-radius:50px;cursor:pointer;font-family:'Playfair Display',serif;font-size:0.88rem;">📋 Kopyala</button>
+    <button onclick="showStrategySelection()" style="background:transparent;border:1px solid rgba(255,255,255,0.15);color:var(--text);padding:0.7rem 1.2rem;border-radius:50px;cursor:pointer;font-family:'Lora',serif;font-size:0.85rem;">Başka Strateji</button>
+    <button onclick="showJournalSummary()" style="background:transparent;border:1px solid rgba(255,255,255,0.15);color:var(--text);padding:0.7rem 1.2rem;border-radius:50px;cursor:pointer;font-family:'Lora',serif;font-size:0.85rem;">Özete Dön</button>
+  </div>
+  <p id="copy-strategy-msg" style="text-align:center;color:var(--safe);margin-top:0.8rem;font-size:0.82rem;display:none;">✓ Kopyalandı!</p>`;
+
+  container.innerHTML = html;
+  window.scrollTo(0,0);
+  window._strategyReportText = reportText;
+}
+
+function copyStrategyReport() {
+  const text = window._strategyReportText || "";
+  navigator.clipboard.writeText(text).then(() => {
+    const msg = document.getElementById("copy-strategy-msg");
+    if (msg) { msg.style.display="block"; setTimeout(() => msg.style.display="none", 2500); }
+  });
+}
+
+function resetJournalSteps() {
+  currentStep = 0;
+  renderJournalTabs();
+  renderStepProgress();
+  renderStep();
+}
+
+function copyFullJournal() {
+  const answers = journalSession.answers || {};
+  const schemaName = (journalSession.schema && journalSession.schema.name) || (activeJournalSchema && activeJournalSchema.name) || '';
+  const sep = '-'.repeat(40);
+
+  const parts = [
+    'ŞEMA TETİKLENME GÜNLÜĞÜ',
+    schemaName + ' Şeması',
+    sep, '',
+    '🎯 TETİKLEYİCİ OLAY', answers.olay || '-', '',
+    '💭 OTOMATİK DÜŞÜNCELER', answers.dusunce || '-', '',
+    '❤️ DUYGULAR', answers.duygu || '-', '',
+    '🫀 BEDENSEL HİSSİYAT', answers.beden || '-', '',
+    '🏃 DAVRANIŞ', answers.davranis || '-', '',
+    '🔗 ŞEMA BAĞLANTISI', answers.schema_baglantisi || '-', '',
+    '🌱 SAĞLIKLI YETİŞKİN SESİ', answers.saglikli_yetiskin || '-'
+  ];
+
+  navigator.clipboard.writeText(parts.join('\n')).then(() => {
+    const msg = document.getElementById('copy-msg');
+    if (msg) { msg.style.display = 'block'; setTimeout(() => msg.style.display = 'none', 3000); }
+  });
+}
+
+function copyJournal() { copyFullJournal(); }
+
+function restartGame() {
+  startGame();
+}
+
+// Make journal accessible from results buttons
+const journalBtn = document.querySelector('button[onclick="showScreen(\'screen-journal\')"]');
+if (journalBtn) {
+  journalBtn.onclick = () => { setupJournal(); showScreen('screen-journal'); };
+}
+
+// Floating particles
+function createParticle() {
+  const p = document.createElement('div');
+  p.className = 'particle';
+  const size = Math.random() * 4 + 1;
+  const colors = ['rgba(232,201,126,0.4)', 'rgba(167,139,202,0.4)', 'rgba(126,184,201,0.4)'];
+  p.style.cssText = `
+    width: ${size}px; height: ${size}px;
+    left: ${Math.random() * 100}vw;
+    background: ${colors[Math.floor(Math.random() * colors.length)]};
+    animation-duration: ${Math.random() * 15 + 10}s;
+    animation-delay: ${Math.random() * 5}s;
+  `;
+  document.body.appendChild(p);
+  setTimeout(() => p.remove(), 25000);
+}
+setInterval(createParticle, 2000);
+
+// Sayfa açılışında badge güncelle
+// ── ERİŞİM KODU SİSTEMİ ──────────────────────────────────────
+// Kodları buradan yönetin — her yeni abone için yeni bir kod ekleyin
+var ACCESS_CODES = [
+  'MUSTAFA2025',
+  'VAROLUS2025',
+  'SCHEMA2025',
+  // yeni kodlar buraya eklenebilir
+];
+
+function isPremium() {
+  try { return localStorage.getItem('access_granted_v1') === 'true'; } catch(e) { return false; }
+}
+
+function checkAccessLogin() {
+  // Artık zorunlu giriş yok — demo serbestçe açılır
+  // Sadece premium özelliğe tıklanınca showPaywall() çağrılır
+}
+
+var _paywallCallback = null;
+
+function showPaywall(message, callback) {
+  _paywallCallback = callback || null;
+  var desc = document.getElementById('access-desc');
+  if (desc) desc.textContent = message || 'Bu özellik premium üyelere açıktır.';
+  document.getElementById('access-input').value = '';
+  document.getElementById('access-error').textContent = '';
+  document.getElementById('access-overlay').classList.add('open');
+}
+
+function checkAccessCode() {
+  var input = document.getElementById('access-input');
+  var errEl = document.getElementById('access-error');
+  var code = input.value.trim().toUpperCase();
+
+  if (ACCESS_CODES.indexOf(code) !== -1) {
+    try { localStorage.setItem('access_granted_v1', 'true'); } catch(e) {}
+    document.getElementById('access-overlay').classList.remove('open');
+    errEl.textContent = '';
+    showBadgeToast({ emoji: '🔓', name: 'Premium aktif!' });
+    renderBadges();
+    if (_paywallCallback) { var cb = _paywallCallback; _paywallCallback = null; cb(); }
+  } else {
+    input.classList.add('error');
+    errEl.textContent = 'Geçersiz kod. Lütfen kontrol edin.';
+    setTimeout(function() { input.classList.remove('error'); }, 400);
+  }
+}
+
+// ── ROZET SİSTEMİ ────────────────────────────────────────────
+var BADGES = [
+  {
+    id: 'ilk_tetiklenme',
+    emoji: '⚡',
+    name: 'İlk Adım',
+    desc: 'İlk tetiklenme günlüğünü yazdın',
+    color: 'purple',
+    check: function(sessions) {
+      return sessions.some(function(s) { return s.type === 'journal'; });
+    }
+  },
+  {
+    id: 'ilk_strateji',
+    emoji: '🧭',
+    name: 'Değişim Yolcusu',
+    desc: 'İlk strateji çalışmasını tamamladın',
+    color: 'teal',
+    check: function(sessions) {
+      return sessions.some(function(s) { return s.type === 'strategy'; });
+    }
+  },
+  {
+    id: 'uc_oturum',
+    emoji: '🌱',
+    name: 'Düzenli Pratisyen',
+    desc: '3 oturum tamamladın',
+    color: 'green',
+    check: function(sessions) { return sessions.length >= 3; }
+  },
+  {
+    id: 'bes_oturum',
+    emoji: '🔥',
+    name: 'Kararlı Kaşif',
+    desc: '5 oturum tamamladın',
+    color: 'gold',
+    check: function(sessions) { return sessions.length >= 5; }
+  },
+  {
+    id: 'on_oturum',
+    emoji: '💎',
+    name: 'Dönüşüm Ustası',
+    desc: '10 oturum tamamladın',
+    color: 'gold',
+    check: function(sessions) { return sessions.length >= 10; }
+  }
+];
+
+function getUnlockedBadges() {
+  try {
+    return JSON.parse(localStorage.getItem('badges_v1') || '[]');
+  } catch(e) { return []; }
+}
+
+function saveUnlockedBadges(ids) {
+  try { localStorage.setItem('badges_v1', JSON.stringify(ids)); } catch(e) {}
+}
+
+function checkAndAwardBadges() {
+  var sessions = getSessions();
+  var unlocked = getUnlockedBadges();
+  var newlyUnlocked = [];
+
+  BADGES.forEach(function(badge) {
+    if (unlocked.indexOf(badge.id) === -1 && badge.check(sessions)) {
+      unlocked.push(badge.id);
+      newlyUnlocked.push(badge);
+    }
+  });
+
+  if (newlyUnlocked.length > 0) {
+    saveUnlockedBadges(unlocked);
+    newlyUnlocked.forEach(function(badge, i) {
+      setTimeout(function() { showBadgeToast(badge); }, i * 1800);
+    });
+  }
+
+  renderBadges();
+}
+
+function showBadgeToast(badge) {
+  var toast = document.getElementById('badge-toast');
+  if (!toast) return;
+  toast.textContent = badge.emoji + '  Yeni rozet: ' + badge.name + '!';
+  toast.classList.add('show');
+  setTimeout(function() { toast.classList.remove('show'); }, 3000);
+}
+
+function renderBadges() {
+  var row = document.getElementById('badges-row');
+  if (!row) return;
+  var unlocked = getUnlockedBadges();
+  if (unlocked.length === 0) { row.innerHTML = ''; return; }
+
+  row.innerHTML = BADGES.filter(function(b) {
+    return unlocked.indexOf(b.id) !== -1;
+  }).map(function(b) {
+    return '<div class="badge unlocked ' + b.color + '" title="' + b.desc + '">' +
+      b.emoji + ' ' + b.name +
+    '</div>';
+  }).join('');
+}
+
+// ── KVKK ──────────────────────────────────────────────────────
+var _kvkkConsented = false;
+
+function checkKvkk() {
+  try {
+    if (localStorage.getItem('kvkk_consent_v1') === 'true') return; // daha önce onaylamış
+  } catch(e) {}
+  // Onay yoksa modalı göster
+  document.getElementById('kvkk-overlay').style.display = 'flex';
+}
+
+function toggleKvkkConsent() {
+  _kvkkConsented = !_kvkkConsented;
+  var box = document.getElementById('kvkk-check');
+  var btn = document.getElementById('kvkk-accept-btn');
+  if (box) box.classList.toggle('checked', _kvkkConsented);
+  if (btn) btn.disabled = !_kvkkConsented;
+}
+
+function acceptKvkk() {
+  if (!_kvkkConsented) return;
+  try { localStorage.setItem('kvkk_consent_v1', 'true'); } catch(e) {}
+  document.getElementById('kvkk-overlay').style.display = 'none';
+}
+
+function declineKvkk() {
+  document.getElementById('kvkk-overlay').style.display = 'none';
+  // Tüm mod kartlarını devre dışı bırak, uyarı göster
+  document.querySelectorAll('.mode-card').forEach(function(c) {
+    c.onclick = function() {
+      alert('Uygulamayı kullanabilmek için KVKK onayı gereklidir. Sayfayı yenileyerek tekrar deneyebilirsiniz.');
+    };
+    c.style.opacity = '0.4';
+    c.style.pointerEvents = 'auto';
+  });
+  var notice = document.getElementById('save-notice');
+  if (notice) notice.innerHTML = '⚠️ KVKK onayı verilmedi. Uygulama kullanılamaz.';
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  updateHistoryBadge();
+  renderBadges();
+  checkAccessLogin();
+  checkKvkk();
+});
+</script>
+</body>
+</html>
